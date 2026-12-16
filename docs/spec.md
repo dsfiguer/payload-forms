@@ -33,7 +33,8 @@ Exports: root `formsPlugin`, `fields`, `getPaymentTotal` and types; `/client` ad
 ## 3. Behaviour
 
 ### Collections
-- `forms` and `form-submissions`, with the official field names, block slugs and access defaults of 3.96.0, so data made with the official plugin keeps working. Emails and submissions are readable only by users of `config.admin.user`.
+- `forms` and `form-submissions`, with the official field names and block slugs of 3.96.0, so data made with the official plugin keeps working.
+- Default access, changeable through the overrides (admin users are users of `config.admin.user`): anyone reads forms and creates submissions; only admin users create, update and delete forms, read their emails, and read and delete submissions; nobody updates submissions. The official plugin lets any logged-in user manage forms and delete submissions.
 - Registering this and the official plugin together needs other slugs, set through the overrides. On Postgres and SQLite a forms slug of at most 18 characters is safe (15 with `payment` on); Payload throws on table or enum names over 63 characters.
 
 ### Added to `forms`

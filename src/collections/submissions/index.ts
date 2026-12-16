@@ -55,6 +55,7 @@ export const generateSubmissionCollection = (
     slug: options.formSubmissionSlug,
     access: {
       create: () => true,
+      delete: isAdminUser,
       read: isAdminUser,
       update: () => false,
       ...formSubmissionOverrides.access,

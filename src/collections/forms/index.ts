@@ -373,8 +373,11 @@ export const generateFormCollection = (options: ResolvedFormsPluginOptions): Col
     ...formOverrides,
     slug: options.formSlug,
     access: {
+      create: isAdminUser,
+      delete: isAdminUser,
       read: () => true,
       readVersions: isAdminUser,
+      update: isAdminUser,
       ...formOverrides.access,
     },
     admin: {
