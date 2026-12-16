@@ -1,1 +1,1 @@
-export const serverComponentNames: readonly string[] = []
+export { FormResultsView } from '../components/FormResultsView.js'

@@ -1,6 +1,7 @@
-import type { Block, CollectionConfig, Field } from 'payload'
+import type { Block, CollectionConfig, CustomDocumentViewConfig, Field } from 'payload'
 import { deepMergeWithSourceArrays } from 'payload'
 
+import { componentPaths, resultsViewKey, resultsViewPath } from '../../components/componentPaths.js'
 import type { PaymentFieldConfig, ResolvedFormsPluginOptions } from '../../options.js'
 import { isAdminUser } from '../access.js'
 import { asCollectionSlug } from '../slug.js'
@@ -227,6 +228,38 @@ const outcomesField: Field = {
   labels: { plural: 'Outcomes', singular: 'Outcome' },
 }
 
+type AdminComponents = NonNullable<NonNullable<CollectionConfig['admin']>['components']>
+
+/**
+ * Adds the Results tab beside the views the project already set. A project that replaced the
+ * whole edit view with `root` keeps it as it is.
+ */
+const withResultsView = (
+  components: AdminComponents | undefined,
+  submissionsSlug: string,
+): AdminComponents => {
+  const edit = components?.views?.edit
+  if (edit?.root) {
+    return components ?? {}
+  }
+  const { root: _root, ...otherViews } = edit ?? {}
+  const resultsView: CustomDocumentViewConfig = {
+    Component: {
+      path: componentPaths.formResultsView,
+      serverProps: { submissionsSlug },
+    },
+    path: resultsViewPath,
+    tab: { href: resultsViewPath, label: 'Results' },
+  }
+  return {
+    ...components,
+    views: {
+      ...components?.views,
+      edit: { [resultsViewKey]: resultsView, ...otherViews },
+    },
+  }
+}
+
 export const generateFormCollection = (options: ResolvedFormsPluginOptions): CollectionConfig => {
   const { formOverrides, formTypes } = options
   const defaultFormType = formTypes.includes('form') ? 'form' : (formTypes[0] ?? 'form')
@@ -263,6 +296,11 @@ export const generateFormCollection = (options: ResolvedFormsPluginOptions): Col
       labels: { plural: 'Fields', singular: 'Field' },
     },
     answerKeysField,
+    {
+      name: 'answerKeysSync',
+      type: 'ui',
+      admin: { components: { Field: componentPaths.answerKeysSync } },
+    },
     {
       name: 'passMark',
       type: 'number',
@@ -343,6 +381,7 @@ export const generateFormCollection = (options: ResolvedFormsPluginOptions): Col
       enableRichTextRelationship: false,
       useAsTitle: 'title',
       ...formOverrides.admin,
+      components: withResultsView(formOverrides.admin?.components, options.formSubmissionSlug),
     },
     fields: formOverrides.fields ? formOverrides.fields({ defaultFields }) : defaultFields,
     hooks: {

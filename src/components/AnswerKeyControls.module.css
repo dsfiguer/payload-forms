@@ -1,0 +1,40 @@
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.25);
+  min-width: 0;
+  margin-bottom: var(--base);
+}
+
+.checkboxRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--base) * 0.5);
+}
+
+.checkboxRow :global(.checkbox-input) {
+  min-width: 0;
+}
+
+.points {
+  min-width: 0;
+  max-width: calc(var(--base) * 10);
+}
+
+.points input {
+  width: 100%;
+  min-width: 0;
+}
+
+.hint {
+  margin: 0;
+  color: var(--theme-elevation-500);
+  font-size: 0.85em;
+  line-height: 1.4;
+}
+
+.error {
+  margin: 0 0 var(--base);
+  color: var(--theme-error-500);
+}

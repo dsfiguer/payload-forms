@@ -2,6 +2,7 @@ import type { Config } from 'payload'
 
 import { generateFormCollection } from './collections/forms/index.js'
 import { generateSubmissionCollection } from './collections/submissions/index.js'
+import { allComponentPaths } from './components/componentPaths.js'
 import { assertSlugsAvailable, resolveOptions, type FormsPluginOptions } from './options.js'
 
 export { fields } from './collections/forms/fields.js'
@@ -29,8 +30,16 @@ export const formsPlugin =
       existingCollections.map(({ slug }) => slug),
     )
 
+    const dependencies: NonNullable<NonNullable<Config['admin']>['dependencies']> = {
+      ...config.admin?.dependencies,
+    }
+    for (const path of allComponentPaths) {
+      dependencies[path] = { type: 'component', path }
+    }
+
     return {
       ...config,
+      admin: { ...config.admin, dependencies },
       collections: [
         ...existingCollections,
         generateFormCollection(options),

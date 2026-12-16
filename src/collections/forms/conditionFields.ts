@@ -1,5 +1,6 @@
 import type { Block, Field } from 'payload'
 
+import { componentPaths } from '../../components/componentPaths.js'
 import { validateConditionField } from './validators.js'
 
 const showIfField: Field = {
@@ -17,7 +18,7 @@ const showIfField: Field = {
         {
           name: 'field',
           type: 'text',
-          admin: { width: '34%' },
+          admin: { components: { Field: componentPaths.conditionField }, width: '34%' },
           label: 'Field',
           required: true,
           validate: validateConditionField,
@@ -43,6 +44,7 @@ const showIfField: Field = {
           name: 'value',
           type: 'text',
           admin: {
+            components: { Field: componentPaths.conditionValue },
             condition: (_, siblingData: { operator?: string }) =>
               siblingData?.operator !== 'isAnswered' && siblingData?.operator !== 'isNotAnswered',
             width: '33%',

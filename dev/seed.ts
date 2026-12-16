@@ -184,6 +184,66 @@ const assessment: NewForm = {
   respondentResult: 'score',
 }
 
+type SeedAnswers = Record<string, string | string[]>
+
+const quizSubmissions: SeedAnswers[] = [
+  { capital: 'paris', wantsHarder: 'true', rivers: ['nile', 'amazon'], mountain: 'everest' },
+  { capital: 'paris', wantsHarder: 'true', rivers: ['nile'], mountain: 'k2' },
+  {
+    capital: 'rome',
+    wantsHarder: 'true',
+    rivers: ['nile', 'amazon', 'everest'],
+    mountain: 'everest',
+  },
+  { capital: 'paris', wantsHarder: 'false' },
+  { capital: 'madrid', wantsHarder: 'false' },
+  { capital: 'paris', wantsHarder: 'true', rivers: ['amazon', 'nile'], mountain: 'denali' },
+]
+
+const surveySubmissions: SeedAnswers[] = [
+  { satisfaction: '5', channel: ['search', 'friend'], comments: 'Fast and clear.' },
+  { satisfaction: '4', channel: ['social'], comments: 'Found you through a post.' },
+  { satisfaction: '2', channel: ['search'], comments: 'The page was slow to load.' },
+  { satisfaction: '5', channel: ['friend'] },
+  { satisfaction: '3', channel: ['search', 'social'], comments: 'Fine, nothing special.' },
+  { satisfaction: '4', channel: ['friend', 'social', 'search'] },
+]
+
+const toSubmissionData = (answers: SeedAnswers): { field: string; value: string }[] =>
+  Object.entries(answers).map(([field, value]) => ({
+    field,
+    value: Array.isArray(value) ? JSON.stringify(value) : value,
+  }))
+
+const seedSubmissions = async (
+  payload: Payload,
+  title: string,
+  submissions: SeedAnswers[],
+): Promise<void> => {
+  const { docs } = await payload.find({
+    collection: 'forms',
+    limit: 1,
+    where: { title: { equals: title } },
+  })
+  const form = docs[0]
+  if (!form) {
+    return
+  }
+  const existing = await payload.count({
+    collection: 'form-submissions',
+    where: { form: { equals: form.id } },
+  })
+  if (existing.totalDocs) {
+    return
+  }
+  for (const answers of submissions) {
+    await payload.create({
+      collection: 'form-submissions',
+      data: { form: form.id, submissionData: toSubmissionData(answers) },
+    })
+  }
+}
+
 export const seed = async (payload: Payload): Promise<void> => {
   const { totalDocs } = await payload.count({
     collection: 'users',
@@ -210,4 +270,7 @@ export const seed = async (payload: Payload): Promise<void> => {
       await payload.create({ collection: 'forms', data })
     }
   }
+
+  await seedSubmissions(payload, quiz.title, quizSubmissions)
+  await seedSubmissions(payload, survey.title, surveySubmissions)
 }

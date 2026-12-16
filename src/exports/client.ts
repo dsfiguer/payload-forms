@@ -1,1 +1,7 @@
-export const clientComponentNames: readonly string[] = []
+export { AnswerKeysSync } from '../components/AnswerKeysSync.js'
+export { ConditionField } from '../components/ConditionField.js'
+export { ConditionValue } from '../components/ConditionValue.js'
+export { OptionAnswerKey } from '../components/OptionAnswerKey.js'
+export { PaymentFieldToUse } from '../components/PaymentFieldToUse.js'
+export { PaymentValueForOperator } from '../components/PaymentValueForOperator.js'
+export { QuestionPoints } from '../components/QuestionPoints.js'

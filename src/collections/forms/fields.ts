@@ -6,8 +6,10 @@ import type {
   NumberField,
   SelectField,
   TextField,
+  UIField,
 } from 'payload'
 
+import { componentPaths } from '../../components/componentPaths.js'
 import type { PaymentFieldConfig } from '../../options.js'
 import {
   validateFieldName,
@@ -71,6 +73,18 @@ const widthAndDefaultTextRow: Field = {
   ],
 }
 
+const optionAnswerKey: UIField = {
+  name: 'answerKey',
+  type: 'ui',
+  admin: { components: { Field: componentPaths.optionAnswerKey } },
+}
+
+const questionPoints: UIField = {
+  name: 'questionPoints',
+  type: 'ui',
+  admin: { components: { Field: componentPaths.questionPoints } },
+}
+
 const optionsField = (optionsLabel: string): ArrayField => ({
   name: 'options',
   type: 'array',
@@ -96,6 +110,7 @@ const optionsField = (optionsLabel: string): ArrayField => ({
         },
       ],
     },
+    optionAnswerKey,
   ],
   label: optionsLabel,
   labels: { plural: 'Options', singular: 'Option' },
@@ -107,6 +122,7 @@ const Radio: Block = {
     nameAndLabelRow,
     widthAndDefaultTextRow,
     optionsField('Radio Attribute Options'),
+    questionPoints,
     required,
   ],
   labels: { plural: 'Radio Fields', singular: 'Radio' },
@@ -119,6 +135,7 @@ const Select: Block = {
     widthAndDefaultTextRow,
     { type: 'row', fields: [{ ...placeholder }] },
     optionsField('Select Attribute Options'),
+    questionPoints,
     required,
   ],
   labels: { plural: 'Select Fields', singular: 'Select' },
@@ -136,6 +153,7 @@ const MultiSelect: Block = {
       ],
     },
     optionsField('Multi Select Options'),
+    questionPoints,
     required,
   ],
   labels: { plural: 'Multi Select Fields', singular: 'Multi Select' },
@@ -350,6 +368,7 @@ const Payment = (config?: PaymentFieldConfig | boolean): Block => {
           {
             name: 'fieldToUse',
             type: 'text',
+            admin: { components: { Field: componentPaths.paymentFieldToUse } },
             label: 'Field to use',
           },
           {
@@ -397,6 +416,7 @@ const Payment = (config?: PaymentFieldConfig | boolean): Block => {
           {
             name: 'valueForOperator',
             type: 'text',
+            admin: { components: { Field: componentPaths.paymentValueForOperator } },
             label: 'Value',
           },
         ],
