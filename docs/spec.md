@@ -41,7 +41,7 @@ Exports: root `formsPlugin`, `fields`, `getPaymentTotal` and types; `/client` ad
 - `passMark` (number 0 to 100, percent, optional, quiz only).
 - `respondentResult` (select: `none`, `score` (default), `answers`; quiz and assessment; `answers` is for quizzes only and acts as `score` on an assessment).
 - `outcomes` (array, assessment only, admin-only read): `title` (localized, required), `fromScore` (number, required, unique), `description` (textarea, localized). The respondent gets the outcome with the highest `fromScore` at or below their score.
-- `answerKeys` (json, admin-only read, not shown as a field): one entry per scored question, `{ field, points?, correct?: string[], optionPoints?: { value, points }[] }`. Kept out of the blocks because before Payload 3.93 anonymous REST filters can probe protected fields inside blocks. Versions are readable only by admin users by default, and sorting by `answerKeys` is refused.
+- `answerKeys` (json, admin-only read, not shown as a field): one entry per scored question, `{ field, points?, correct?: string[], optionPoints?: { value, points }[] }`. Kept out of the blocks because before Payload 3.93 anonymous REST filters can probe protected fields inside blocks. Versions are readable only by admin users by default, and sorting by `answerKeys`, `outcomes` or `emails` is refused.
 
 ### Field blocks
 - Official: `checkbox`, `country`, `date`, `email`, `message`, `number`, `payment`, `radio`, `select`, `state`, `text`, `textarea`.
@@ -67,8 +67,10 @@ Exports: root `formsPlugin`, `fields`, `getPaymentTotal` and types; `/client` ad
 
 Updates are not re-checked or re-scored; they are off by default, as in the official plugin.
 
+The public cannot set `payment.status` or `payment.amount`; `handlePayment` can. Submissions cannot be duplicated, because that would charge and email again.
+
 ### Emails
-Official tokens (`{{field}}`, `{{*}}`, `{{*:table}}`, `{{formSubmissionID}}`) plus `{{result.score}}`, `{{result.maxScore}}`, `{{result.percentage}}`, `{{result.passed}}`, `{{result.outcome}}`. Lexical and Slate messages both work.
+Official tokens (`{{field}}`, `{{*}}`, `{{*:table}}`, `{{formSubmissionID}}`) plus `{{result.score}}`, `{{result.maxScore}}`, `{{result.percentage}}`, `{{result.passed}}`, `{{result.outcome}}`. Lexical and Slate messages both work. Values in address fields lose commas, semicolons, quotes, angle brackets and line breaks, so an answer can add at most one address.
 
 ### Frontend hook
 `useFormSession({ form, apiRoute = '/api', submissionsSlug = 'form-submissions', initialValues })` returns `steps`, `step`, `stepIndex`, `isFirstStep`, `isLastStep`, `visibleFields`, `values`, `errors`, `setValue`, `next`, `back`, `submit`, `status` (`idle`, `submitting`, `submitted`, `failed`) and `submission`. It uses the same condition and validation code as the server, maps server errors to fields and moves to the first step with an error. No markup, no styles. Needs no Payload import in the browser.
@@ -96,12 +98,13 @@ Config, thrown at startup, all prefixed `[@dsfiguer/payload-forms] `:
 - `formOverrides.slug: must be a non-empty string. Got <type>.` Same for `formSubmissionOverrides`.
 - `defaultToEmail: must be a non-empty string. Pass an email address.`
 - `redirectRelationships: must be an array of collection slugs. Got <type>.`
+- `redirectRelationships: no collection with slug "<slug>". Use one of: <slugs>.`
 - `disabled: must be true or false. Got <type>.`
 
 Submission, HTTP 400 `ValidationError`, `path` is the field name:
-- `This field is required.` / `Enter a valid email address.` / `Enter a number.` / `Enter text.` / `Enter a valid date.` / `Must be true or false.` / `Choose one of the options.` / `Choose a whole number from <min> to <max>.` / `This form has no field with this name.` / `This field was answered more than once.`
+- `This field is required.` / `Enter a valid email address.` / `Enter a number.` / `Enter text.` / `Enter a valid date.` / `Must be true or false.` / `Choose one of the options.` / `Choose a whole number from <min> to <max>.` / `This answer is too long.` (over 100,000 characters) / `This form has no field with this name.` / `This field was answered more than once.`
 - `Cannot create this submission because this form does not exist.` (`path` is `form`)
-- Malformed `submissionData`: `This form has no field with this name.` (`path` is `submissionData`)
+- Malformed `submissionData`, or more entries than the form has fields: `This form has no field with this name.` (`path` is `submissionData`)
 
 Submission when disabled, HTTP 503: `Forms are not accepting submissions.`
 
