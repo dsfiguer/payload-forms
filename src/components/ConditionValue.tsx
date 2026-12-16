@@ -5,7 +5,7 @@ import type { ReactElement } from 'react'
 
 import { blockIndexOf, parentPathOf, readText } from './formBlocks.js'
 import type { BlockSummary } from './formBlocks.js'
-import { useFormBlocks } from './formHooks.js'
+import { useCurrentPath, useFormBlocks } from './formHooks.js'
 
 const operatorsWithoutValue: ReadonlySet<string> = new Set(['isAnswered', 'isNotAnswered'])
 const operatorsOnOptions: ReadonlySet<string> = new Set(['contains', 'equals', 'notEquals'])
@@ -33,7 +33,8 @@ const optionsOf = (block: BlockSummary): OptionObject[] | undefined => {
  * a text input otherwise, nothing when the operator needs no value.
  */
 export const ConditionValue = (props: TextFieldClientProps): ReactElement | null => {
-  const { field, forceRender, path, permissions, readOnly, schemaPath } = props
+  const { field, forceRender, permissions, readOnly, schemaPath } = props
+  const path = useCurrentPath(props.path)
   const blocks = useFormBlocks()
   const conditionPath = parentPathOf(path)
   const operator = useFormFields(([state]) => readText(state, `${conditionPath}.operator`))

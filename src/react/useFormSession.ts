@@ -58,6 +58,8 @@ type StepPosition = { index: number; key: string }
 
 type ServerFailure = { fieldErrors: Map<string, string>; formError: null | string }
 
+const noBlocks: readonly FormBlock[] = []
+
 const emptyErrors: ReadonlyMap<string, string> = new Map()
 
 const networkErrorMessage = 'Could not reach the server. Check your connection and try again.'
@@ -76,7 +78,9 @@ const toRecord = <Value>(entries: ReadonlyMap<string, Value>): Readonly<Record<s
   return record
 }
 
-const stepKey = (step: FormStep): string => step.id ?? ''
+// Steps saved without a row id are told apart by their position among the visible steps.
+const stepKey = (step: FormStep): string =>
+  step.id === null || step.id === '' ? `#${step.index}` : step.id
 
 const emptyValue = (block: FormBlock): AnswerValue => {
   if (block.blockType === 'checkbox') {
@@ -228,7 +232,7 @@ const readJson = async (response: Response): Promise<unknown> => {
  */
 export const useFormSession = (args: UseFormSessionArgs): FormSession => {
   const { apiRoute = '/api', form, initialValues, submissionsSlug = 'form-submissions' } = args
-  const blocks = form.fields
+  const blocks = (form.fields as FormBlock[] | null | undefined) ?? noBlocks
 
   const [values, setValues] = useState(() => buildInitialValues(blocks, initialValues))
   const [errors, setErrors] = useState<ReadonlyMap<string, string>>(emptyErrors)

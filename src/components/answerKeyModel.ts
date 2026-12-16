@@ -193,6 +193,57 @@ export const withRenamedQuestion = (
 }
 
 /**
+ * Gives a copied question its own key, a copy of the original's. Nothing is copied when the new
+ * name already has a key.
+ */
+export const withCopiedQuestion = (
+  list: readonly AnswerKey[],
+  from: string,
+  to: string,
+): AnswerKey[] => {
+  const source = list.find((entry) => entry.field === from)
+  if (from === to || !source || list.some((entry) => entry.field === to)) {
+    return [...list]
+  }
+  return [...list, { ...source, field: to }]
+}
+
+/**
+ * Gives a copied option value the points of the original and, when `copyCorrect` is set, its
+ * correct mark. Nothing is copied for a value that already has a key.
+ */
+export const withCopiedOption = (
+  list: readonly AnswerKey[],
+  field: string,
+  from: string,
+  to: string,
+  copyCorrect: boolean,
+): AnswerKey[] => {
+  if (from === to) {
+    return [...list]
+  }
+  return list.map((entry) => {
+    if (entry.field !== field) {
+      return entry
+    }
+    const correct = entry.correct ?? []
+    const optionPoints = entry.optionPoints ?? []
+    const hasTarget = correct.includes(to) || optionPoints.some((item) => item.value === to)
+    if (hasTarget) {
+      return entry
+    }
+    const sourcePoints = optionPoints.find((item) => item.value === from)
+    return tidyEntry({
+      ...entry,
+      correct: copyCorrect && correct.includes(from) ? [...correct, to] : correct,
+      optionPoints: sourcePoints
+        ? [...optionPoints, { points: sourcePoints.points, value: to }]
+        : optionPoints,
+    })
+  })
+}
+
+/**
  * Moves the key of a renamed option value. Nothing moves when the new value already has a key.
  */
 export const withRenamedOption = (

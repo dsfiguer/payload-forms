@@ -3,7 +3,7 @@
 import type { FormBlock, FormSubmission } from '@dsfiguer/payload-forms'
 import { useFormSession } from '@dsfiguer/payload-forms/react'
 import type { FormSession, FormSessionForm } from '@dsfiguer/payload-forms/react'
-import { useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 
 import { PlainLink } from '../../PlainLink.js'
@@ -68,7 +68,7 @@ const FieldFrame = (props: {
     </p>
   ) : null
   const message = error ? (
-    <p className="error" id={errorId} role="alert">
+    <p className="error" id={errorId}>
       {error}
     </p>
   ) : null
@@ -145,6 +145,10 @@ const Field = ({
     id: inputId,
     name,
   }
+  const groupInput = {
+    'aria-describedby': describedBy,
+    'aria-invalid': error ? true : undefined,
+  }
   const options = block.options ?? []
 
   switch (block.blockType) {
@@ -169,7 +173,7 @@ const Field = ({
             </p>
           ) : null}
           {error ? (
-            <p className="error" id={errorId} role="alert">
+            <p className="error" id={errorId}>
               {error}
             </p>
           ) : null}
@@ -183,6 +187,7 @@ const Field = ({
           {options.map((option) => (
             <label className="choice" key={option.value}>
               <input
+                {...groupInput}
                 checked={chosen.includes(option.value)}
                 name={name}
                 onChange={(event) =>
@@ -208,6 +213,7 @@ const Field = ({
           {options.map((option) => (
             <label className="choice" key={option.value}>
               <input
+                {...groupInput}
                 checked={value === option.value}
                 name={`${prefix}-${name}`}
                 onChange={() => setValue(name, option.value)}
@@ -227,6 +233,7 @@ const Field = ({
             {scaleNumbers(block).map((number) => (
               <label className="choice" key={number}>
                 <input
+                  {...groupInput}
                   checked={value === String(number)}
                   name={`${prefix}-${name}`}
                   onChange={() => setValue(name, String(number))}
@@ -349,6 +356,18 @@ export const FormView = (props: FormViewProps) => {
   const session = useFormSession({ form })
   const { formError, isFirstStep, isLastStep, status, step, stepIndex, steps, submission } = session
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const summaryRef = useRef<HTMLDivElement>(null)
+  const [focusRequest, setFocusRequest] = useState(0)
+  const errorCount = Object.keys(session.errors).length
+
+  useEffect(() => {
+    if (focusRequest === 0) {
+      return
+    }
+    const firstInvalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    ;(firstInvalid ?? summaryRef.current)?.focus()
+  }, [focusRequest])
 
   if (status === 'submitted' && submission) {
     return (
@@ -375,18 +394,22 @@ export const FormView = (props: FormViewProps) => {
   const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
     if (isLastStep) {
-      void session.submit()
+      void session.submit().then((submitted) => {
+        if (!submitted) {
+          setFocusRequest((count) => count + 1)
+        }
+      })
+    } else if (session.next()) {
+      headingRef.current?.focus()
     } else {
-      if (session.next()) {
-        headingRef.current?.focus()
-      }
+      setFocusRequest((count) => count + 1)
     }
   }
 
   return (
     <>
       <h1>{title}</h1>
-      <form noValidate onSubmit={onSubmit}>
+      <form noValidate onSubmit={onSubmit} ref={formRef}>
         {step ? (
           <>
             <h2 ref={headingRef} tabIndex={-1}>
@@ -404,11 +427,16 @@ export const FormView = (props: FormViewProps) => {
             session={session}
           />
         ))}
-        {formError ? (
-          <p className="error" role="alert">
-            {formError}
-          </p>
-        ) : null}
+        <div ref={summaryRef} role="alert" tabIndex={-1}>
+          {formError ? <p className="error">{formError}</p> : null}
+          {errorCount > 0 ? (
+            <p className="error">
+              {errorCount === 1
+                ? '1 answer needs attention.'
+                : `${errorCount} answers need attention.`}
+            </p>
+          ) : null}
+        </div>
         <div className="actions">
           {isFirstStep ? null : (
             <button

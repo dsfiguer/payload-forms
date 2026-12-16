@@ -3,9 +3,9 @@ import { useFormFields, useFormInitializing, useFormSubmitted } from '@payloadcm
 import type { UIFieldClientComponent } from 'payload'
 import { useEffect, useRef } from 'react'
 
-import type { BlockSummary } from './formBlocks.js'
 import { answerKeysPath } from './formBlocks.js'
 import { useAnswerKeyAccess, useAnswerKeyStore, useFormBlocks } from './formHooks.js'
+import type { TrackedBlock } from './syncAnswerKeys.js'
 import { structureSignature, syncAnswerKeys, withLastFilledNames } from './syncAnswerKeys.js'
 
 import styles from './AnswerKeyControls.module.css'
@@ -28,7 +28,7 @@ export const AnswerKeysSync: UIFieldClientComponent = ({ readOnly }) => {
       : undefined
   })
   const { update } = useAnswerKeyStore()
-  const lastSeen = useRef<BlockSummary[] | undefined>(undefined)
+  const lastSeen = useRef<TrackedBlock[] | undefined>(undefined)
 
   useEffect(() => {
     if (isInitializing || !canEdit) {

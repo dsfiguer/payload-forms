@@ -94,7 +94,28 @@ export const parentPathOf = (path: string, levels = 1): string =>
 export const sameBlocks = (
   first: readonly BlockSummary[],
   second: readonly BlockSummary[],
-): boolean => JSON.stringify(first) === JSON.stringify(second)
+): boolean =>
+  first.length === second.length &&
+  first.every((block, position) => {
+    const other = second[position]
+    return (
+      other !== undefined &&
+      block.id === other.id &&
+      block.blockType === other.blockType &&
+      block.label === other.label &&
+      block.name === other.name &&
+      block.options.length === other.options.length &&
+      block.options.every((option, optionPosition) => {
+        const otherOption = other.options[optionPosition]
+        return (
+          otherOption !== undefined &&
+          option.id === otherOption.id &&
+          option.label === otherOption.label &&
+          option.value === otherOption.value
+        )
+      })
+    )
+  })
 
 export const readBlockType = (state: FormState, blockPath: string): string => {
   const value = state[`${blockPath}.blockType`]?.value

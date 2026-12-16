@@ -17,7 +17,7 @@ import {
   readText,
   singleChoiceBlockTypes,
 } from './formBlocks.js'
-import { useAnswerKeyAccess, useAnswerKeyStore, useFormType } from './formHooks.js'
+import { useAnswerKeyAccess, useAnswerKeyStore, useCurrentPath, useFormType } from './formHooks.js'
 
 import styles from './AnswerKeyControls.module.css'
 
@@ -25,7 +25,8 @@ import styles from './AnswerKeyControls.module.css'
  * Beside each option of a radio, select or multi select question: "Correct answer" in a quiz,
  * "Points" in an assessment. Reads and writes the form's `answerKeys` field.
  */
-export const OptionAnswerKey: UIFieldClientComponent = ({ path, readOnly }) => {
+export const OptionAnswerKey: UIFieldClientComponent = ({ path: renderedPath, readOnly }) => {
+  const path = useCurrentPath(renderedPath)
   const optionPath = parentPathOf(path)
   const blockPath = parentPathOf(path, 3)
   const hintId = useId()

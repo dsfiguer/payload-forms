@@ -4,7 +4,7 @@ import type { TextFieldClientProps } from 'payload'
 import type { ReactElement } from 'react'
 
 import { parentPathOf, readText } from './formBlocks.js'
-import { useFormBlocks } from './formHooks.js'
+import { useCurrentPath, useFormBlocks } from './formHooks.js'
 
 import styles from './AnswerKeyControls.module.css'
 
@@ -13,7 +13,8 @@ import styles from './AnswerKeyControls.module.css'
  * the field chosen above, which must be a number field, so nothing is typed in that case.
  */
 export const PaymentValueForOperator = (props: TextFieldClientProps): ReactElement | null => {
-  const { field, path } = props
+  const { field } = props
+  const path = useCurrentPath(props.path)
   const blocks = useFormBlocks()
   const conditionPath = parentPathOf(path)
   const valueType = useFormFields(([state]) => readText(state, `${conditionPath}.valueType`))

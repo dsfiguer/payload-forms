@@ -11,11 +11,14 @@ export type SubmissionRow = {
   submissionData?: null | { field?: null | string; value?: null | string }[]
 }
 
-export type ResultsInput = {
+export type ResultsSetup = {
   /** The form's `answerKeys` json, as stored. Absent when the user may not read it. */
   answerKeys: unknown
   blocks: readonly FormBlock[]
   formType: FormType | null | undefined
+}
+
+export type ResultsInput = ResultsSetup & {
   /** Submissions, newest first. */
   rows: readonly SubmissionRow[]
 }
@@ -31,7 +34,7 @@ export type OptionCount = {
 }
 
 type QuestionBase = {
-  /** Submissions that answered this question. */
+  /** Submissions that answered this question. An unchecked checkbox is not an answer. */
   answered: number
   field: string
   label: string
@@ -79,6 +82,8 @@ export type ResultsTotals = {
   outcomes: OutcomeCount[]
   /** Submissions that passed. Quizzes only; null without any `passed` value. */
   passed: null | number
+  /** Submissions with a `passed` value: the number `passed` is counted out of. */
+  passable: number
   /** Submissions that carry a score. */
   scored: number
   submissions: number
@@ -129,197 +134,205 @@ const choicesOf = (block: FormBlock, raw: string): string[] => {
   return raw.trim() === '' ? [] : [raw]
 }
 
-const summarizeChoice = (
-  block: FormBlock & { name: string },
-  label: string,
-  answers: readonly Map<string, string>[],
-  correctValues: readonly string[],
-): ChoiceQuestionSummary => {
-  const counts = new Map<string, number>()
-  let answered = 0
-  for (const row of answers) {
-    const raw = row.get(block.name)
-    const chosen = raw === undefined ? [] : choicesOf(block, raw)
-    if (chosen.length === 0) {
-      continue
-    }
-    answered += 1
-    for (const value of chosen) {
-      counts.set(value, (counts.get(value) ?? 0) + 1)
-    }
-  }
+type NamedBlock = FormBlock & { name: string }
 
-  const known = new Set<string>()
-  const options: OptionCount[] = []
-  for (const option of block.options ?? []) {
-    if (typeof option?.value !== 'string' || known.has(option.value)) {
-      continue
-    }
-    known.add(option.value)
-    const count = counts.get(option.value) ?? 0
-    options.push({
-      correct: correctValues.includes(option.value),
-      count,
-      isRemoved: false,
-      label: option.label?.trim() ? option.label : option.value,
-      percent: percentOf(count, answered),
-      value: option.value,
-    })
-  }
-  const removed = sortedByCountDescending(
-    [...counts.entries()]
-      .filter(([value]) => !known.has(value))
-      .map(([value, count]) => ({ count, value })),
-  )
-  for (const { count, value } of removed) {
-    options.push({
-      correct: false,
-      count,
-      isRemoved: true,
-      label: value,
-      percent: percentOf(count, answered),
-      value,
-    })
-  }
-  return { answered, field: block.name, kind: 'choice', label, options }
+type QuestionTally = {
+  add: (answers: ReadonlyMap<string, string>) => void
+  summary: () => QuestionSummary
 }
 
-const summarizeNumber = (
-  block: FormBlock & { name: string },
+const tallyChoice = (
+  block: NamedBlock,
   label: string,
-  answers: readonly Map<string, string>[],
-): NumberQuestionSummary => {
-  const values: number[] = []
-  for (const row of answers) {
-    const raw = row.get(block.name)
-    const parsed = raw === undefined ? undefined : parseNumber(raw)
-    if (parsed !== undefined) {
-      values.push(parsed)
-    }
+  correctValues: readonly string[],
+): QuestionTally => {
+  const counts = new Map<string, number>()
+  let answered = 0
+  return {
+    add: (row) => {
+      const raw = row.get(block.name)
+      const chosen = raw === undefined ? [] : choicesOf(block, raw)
+      if (chosen.length === 0) {
+        return
+      }
+      answered += 1
+      for (const value of chosen) {
+        counts.set(value, (counts.get(value) ?? 0) + 1)
+      }
+    },
+    summary: () => {
+      const known = new Set<string>()
+      const options: OptionCount[] = []
+      for (const option of block.options ?? []) {
+        if (typeof option?.value !== 'string' || known.has(option.value)) {
+          continue
+        }
+        known.add(option.value)
+        const count = counts.get(option.value) ?? 0
+        options.push({
+          correct: correctValues.includes(option.value),
+          count,
+          isRemoved: false,
+          label: option.label?.trim() ? option.label : option.value,
+          percent: percentOf(count, answered),
+          value: option.value,
+        })
+      }
+      const removed = sortedByCountDescending(
+        [...counts.entries()]
+          .filter(([value]) => !known.has(value))
+          .map(([value, count]) => ({ count, value })),
+      )
+      for (const { count, value } of removed) {
+        options.push({
+          correct: false,
+          count,
+          isRemoved: true,
+          label: value,
+          percent: percentOf(count, answered),
+          value,
+        })
+      }
+      return { answered, field: block.name, kind: 'choice', label, options }
+    },
   }
-  if (values.length === 0) {
-    return {
-      answered: 0,
-      average: null,
+}
+
+const tallyNumber = (block: NamedBlock, label: string): QuestionTally => {
+  let count = 0
+  let sum = 0
+  let min = Number.POSITIVE_INFINITY
+  let max = Number.NEGATIVE_INFINITY
+  return {
+    add: (row) => {
+      const raw = row.get(block.name)
+      const parsed = raw === undefined ? undefined : parseNumber(raw)
+      if (parsed !== undefined) {
+        count += 1
+        sum += parsed
+        min = Math.min(min, parsed)
+        max = Math.max(max, parsed)
+      }
+    },
+    summary: () => ({
+      answered: count,
+      average: count === 0 ? null : roundTo(sum / count, 2),
       field: block.name,
       kind: 'number',
       label,
-      max: null,
-      min: null,
-    }
-  }
-  const sum = values.reduce((total, value) => total + value, 0)
-  return {
-    answered: values.length,
-    average: roundTo(sum / values.length, 2),
-    field: block.name,
-    kind: 'number',
-    label,
-    max: Math.max(...values),
-    min: Math.min(...values),
+      max: count === 0 ? null : max,
+      min: count === 0 ? null : min,
+    }),
   }
 }
 
-const summarizeCheckbox = (
-  block: FormBlock & { name: string },
-  label: string,
-  answers: readonly Map<string, string>[],
-): CheckboxQuestionSummary => {
+const tallyCheckbox = (block: NamedBlock, label: string): QuestionTally => {
   let checked = 0
   let unchecked = 0
-  for (const row of answers) {
-    const raw = row.get(block.name)
-    const parsed = raw === undefined ? undefined : parseBoolean(raw.trim())
-    if (parsed === true) {
-      checked += 1
-    } else if (parsed === false) {
-      unchecked += 1
-    }
-  }
-  const answered = checked + unchecked
   return {
-    answered,
-    checked,
-    checkedPercent: percentOf(checked, answered),
-    field: block.name,
-    kind: 'checkbox',
-    label,
-    unchecked,
-    uncheckedPercent: percentOf(unchecked, answered),
+    add: (row) => {
+      const raw = row.get(block.name)
+      const parsed = raw === undefined ? undefined : parseBoolean(raw.trim())
+      if (parsed === true) {
+        checked += 1
+      } else if (parsed === false) {
+        unchecked += 1
+      }
+    },
+    summary: () => {
+      const sent = checked + unchecked
+      return {
+        answered: checked,
+        checked,
+        checkedPercent: percentOf(checked, sent),
+        field: block.name,
+        kind: 'checkbox',
+        label,
+        unchecked,
+        uncheckedPercent: percentOf(unchecked, sent),
+      }
+    },
   }
 }
 
-const summarizeText = (
-  block: FormBlock & { name: string },
-  label: string,
-  answers: readonly Map<string, string>[],
-): TextQuestionSummary => {
+const tallyText = (block: NamedBlock, label: string): QuestionTally => {
   let answered = 0
   const latest: string[] = []
-  for (const row of answers) {
-    const raw = row.get(block.name)
-    if (raw === undefined || raw.trim() === '') {
-      continue
-    }
-    answered += 1
-    if (latest.length < latestAnswerCount) {
-      latest.push(raw.slice(0, maxLatestAnswerLength))
-    }
+  return {
+    add: (row) => {
+      const raw = row.get(block.name)
+      if (raw === undefined || raw.trim() === '') {
+        return
+      }
+      answered += 1
+      if (latest.length < latestAnswerCount) {
+        latest.push(raw.slice(0, maxLatestAnswerLength))
+      }
+    },
+    summary: () => ({ answered, field: block.name, kind: 'text', label, latest: [...latest] }),
   }
-  return { answered, field: block.name, kind: 'text', label, latest }
 }
 
-const summarizeTotals = (
-  rows: readonly SubmissionRow[],
-  formType: FormType | null | undefined,
-): ResultsTotals => {
-  const percentages: number[] = []
+const tallyTotals = (formType: FormType | null | undefined) => {
+  let percentageCount = 0
+  let percentageSum = 0
   let passed = 0
-  let hasPassedValue = false
+  let passable = 0
+  let submissions = 0
   const outcomes = new Map<string, number>()
-  for (const row of rows) {
-    const result = row.result
-    if (!result) {
-      continue
-    }
-    if (typeof result.percentage === 'number' && Number.isFinite(result.percentage)) {
-      percentages.push(result.percentage)
-    }
-    if (typeof result.passed === 'boolean') {
-      hasPassedValue = true
-      passed += result.passed ? 1 : 0
-    }
-    const title = result.outcome?.title
-    if (isString(title) && title.trim() !== '') {
-      outcomes.set(title, (outcomes.get(title) ?? 0) + 1)
-    }
-  }
-  const sum = percentages.reduce((total, value) => total + value, 0)
   return {
-    averagePercentage: percentages.length === 0 ? null : roundTo(sum / percentages.length, 2),
-    outcomes:
-      formType === 'assessment'
-        ? sortedByCountDescending(
-            [...outcomes.entries()].map(([title, count]) => ({ count, title })),
-          )
-        : [],
-    passed: formType === 'quiz' && hasPassedValue ? passed : null,
-    scored: percentages.length,
-    submissions: rows.length,
+    add: (row: SubmissionRow) => {
+      submissions += 1
+      const result = row.result
+      if (!result) {
+        return
+      }
+      if (typeof result.percentage === 'number' && Number.isFinite(result.percentage)) {
+        percentageCount += 1
+        percentageSum += result.percentage
+      }
+      if (typeof result.passed === 'boolean') {
+        passable += 1
+        passed += result.passed ? 1 : 0
+      }
+      const title = result.outcome?.title
+      if (isString(title) && title.trim() !== '') {
+        outcomes.set(title, (outcomes.get(title) ?? 0) + 1)
+      }
+    },
+    summary: (): ResultsTotals => ({
+      averagePercentage:
+        percentageCount === 0 ? null : roundTo(percentageSum / percentageCount, 2),
+      outcomes:
+        formType === 'assessment'
+          ? sortedByCountDescending(
+              [...outcomes.entries()].map(([title, count]) => ({ count, title })),
+            )
+          : [],
+      passable,
+      passed: formType === 'quiz' && passable > 0 ? passed : null,
+      scored: percentageCount,
+      submissions,
+    }),
   }
+}
+
+export type ResultsAccumulator = {
+  /** Counts a page of submissions, newest first. Pages must come in that order. */
+  addRows: (rows: readonly SubmissionRow[]) => void
+  summary: () => ResultsSummary
 }
 
 /**
- * Totals and per-question counts over submission rows. Percentages are of the submissions that
- * answered the question. Pure: no I/O, no access checks.
+ * Counts submissions as they arrive, keeping only counters and the latest answers, so a form
+ * with many submissions never holds them all. Pure: no I/O, no access checks.
  */
-export const aggregateResults = (input: ResultsInput): ResultsSummary => {
-  const answerKeys = readAnswerKeys(input.answerKeys)
-  const answers = input.rows.map(answersOf)
-  const questions: QuestionSummary[] = []
+export const createResultsAccumulator = (setup: ResultsSetup): ResultsAccumulator => {
+  const answerKeys = readAnswerKeys(setup.answerKeys)
+  const tallies: QuestionTally[] = []
   const seen = new Set<string>()
 
-  for (const block of input.blocks) {
+  for (const block of setup.blocks) {
     const name = block.name
     if (
       skippedBlockTypes.has(block.blockType) ||
@@ -333,16 +346,41 @@ export const aggregateResults = (input: ResultsInput): ResultsSummary => {
     const named = { ...block, name }
     const label = block.label?.trim() ? block.label : name
     if (choiceBlockTypes.has(block.blockType)) {
-      const correct = input.formType === 'quiz' ? (answerKeys.get(name)?.correct ?? []) : []
-      questions.push(summarizeChoice(named, label, answers, correct))
+      const correct = setup.formType === 'quiz' ? (answerKeys.get(name)?.correct ?? []) : []
+      tallies.push(tallyChoice(named, label, correct))
     } else if (numberBlockTypes.has(block.blockType)) {
-      questions.push(summarizeNumber(named, label, answers))
+      tallies.push(tallyNumber(named, label))
     } else if (block.blockType === 'checkbox') {
-      questions.push(summarizeCheckbox(named, label, answers))
+      tallies.push(tallyCheckbox(named, label))
     } else {
-      questions.push(summarizeText(named, label, answers))
+      tallies.push(tallyText(named, label))
     }
   }
+  const totals = tallyTotals(setup.formType)
 
-  return { questions, totals: summarizeTotals(input.rows, input.formType) }
+  return {
+    addRows: (rows) => {
+      for (const row of rows) {
+        const answers = answersOf(row)
+        totals.add(row)
+        for (const tally of tallies) {
+          tally.add(answers)
+        }
+      }
+    },
+    summary: () => ({
+      questions: tallies.map((tally) => tally.summary()),
+      totals: totals.summary(),
+    }),
+  }
+}
+
+/**
+ * Totals and per-question counts over submission rows. Percentages are of the submissions that
+ * answered the question; for a checkbox, of those that sent true or false.
+ */
+export const aggregateResults = (input: ResultsInput): ResultsSummary => {
+  const accumulator = createResultsAccumulator(input)
+  accumulator.addRows(input.rows)
+  return accumulator.summary()
 }

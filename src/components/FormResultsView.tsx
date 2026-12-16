@@ -1,8 +1,8 @@
-import { Gutter } from '@payloadcms/ui'
+import { Gutter, SetDocumentStepNav } from '@payloadcms/ui'
 import type { DocumentViewServerProps } from 'payload'
 import type { ReactElement } from 'react'
 
-import { aggregateResults } from '../results/aggregateResults.js'
+import { createResultsAccumulator } from '../results/aggregateResults.js'
 import type {
   CheckboxQuestionSummary,
   ChoiceQuestionSummary,
@@ -208,7 +208,7 @@ const Totals = ({
         {formType === 'quiz' ? (
           <Stat
             detail={
-              totals.passed === null ? 'No pass mark set.' : `of ${formatCount(totals.scored)}`
+              totals.passed === null ? 'No pass mark set.' : `of ${formatCount(totals.passable)}`
             }
             label="Passed"
             value={totals.passed === null ? 'None' : formatCount(totals.passed)}
@@ -249,17 +249,28 @@ export const FormResultsView = async ({
 }: FormResultsViewProps): Promise<ReactElement> => {
   const formId =
     isRecord(doc) && (typeof doc.id === 'string' || typeof doc.id === 'number') ? doc.id : undefined
-  const { req } = initPageResult
+  const { collectionConfig, req } = initPageResult
+  const formType = formTypeOf(doc)
+  const accumulator = createResultsAccumulator({
+    answerKeys: isRecord(doc) ? doc.answerKeys : undefined,
+    blocks: blocksOf(doc),
+    formType,
+  })
 
   const loaded =
     formId === undefined
       ? undefined
       : await loadSubmissionRows({
           formId,
-          payload: req.payload,
+          onRows: accumulator.addRows,
+          req,
           slug: submissionsSlug,
-          user: req.user ?? undefined,
         })
+
+  const pluralLabel =
+    typeof collectionConfig?.labels.plural === 'function'
+      ? collectionConfig.labels.plural({ i18n: req.i18n, t: req.t })
+      : collectionConfig?.labels.plural
 
   let body: ReactElement
   if (!loaded) {
@@ -272,18 +283,12 @@ export const FormResultsView = async ({
         Ask an administrator for access to this form's submissions.
       </Message>
     )
-  } else if (loaded.rows.length === 0) {
+  } else if (loaded.read === 0) {
     body = (
       <Message title="No submissions yet.">Results appear when someone submits this form.</Message>
     )
   } else {
-    const formType = formTypeOf(doc)
-    const summary = aggregateResults({
-      answerKeys: isRecord(doc) ? doc.answerKeys : undefined,
-      blocks: blocksOf(doc),
-      formType,
-      rows: loaded.rows,
-    })
+    const summary = accumulator.summary()
     body = (
       <>
         {loaded.isTruncated ? (
@@ -311,6 +316,13 @@ export const FormResultsView = async ({
 
   return (
     <Gutter className={styles.view}>
+      <SetDocumentStepNav
+        collectionSlug={collectionConfig?.slug}
+        id={formId}
+        pluralLabel={pluralLabel}
+        useAsTitle={collectionConfig?.admin?.useAsTitle}
+        view="Results"
+      />
       <h2 className={styles.heading}>Results</h2>
       {body}
     </Gutter>

@@ -1,6 +1,6 @@
 'use client'
-import { useDocumentInfo, useForm, useFormFields, useOperation } from '@payloadcms/ui'
-import { useCallback, useMemo, useRef } from 'react'
+import { useDocumentInfo, useField, useForm, useFormFields, useOperation } from '@payloadcms/ui'
+import { useCallback, useMemo } from 'react'
 
 import type { AnswerKey, FormType } from '../types.js'
 import { allFormTypes } from '../types.js'
@@ -18,21 +18,39 @@ type PendingWrite = {
 // moves on. Keyed by the form's dispatch function, which is stable for one form.
 const pendingWrites = new WeakMap<object, PendingWrite>()
 
+type BlocksCache = {
+  blocks: BlockSummary[]
+  state: unknown
+}
+
+// Every control that lists the form's questions asks for the blocks on each keystroke. Reading
+// them once per form state, and handing out the same array while nothing about them changed,
+// keeps the cost at one pass per change and spares the controls a render. Keyed by the form's
+// dispatch function, which is stable for one form.
+const blocksCaches = new WeakMap<object, BlocksCache>()
+
 /**
  * The blocks of the form being edited. The array keeps its identity until a name, label, option
  * or row changes, so a component using it does not render on every keystroke elsewhere.
  */
-export const useFormBlocks = (): BlockSummary[] => {
-  const cache = useRef<BlockSummary[]>([])
-  return useFormFields(([state]) => {
-    const blocks = readBlocks(state)
-    if (sameBlocks(cache.current, blocks)) {
-      return cache.current
+export const useFormBlocks = (): BlockSummary[] =>
+  useFormFields(([state, dispatch]) => {
+    const cached = blocksCaches.get(dispatch)
+    if (cached?.state === state) {
+      return cached.blocks
     }
-    cache.current = blocks
-    return blocks
+    const blocks = readBlocks(state)
+    const kept = cached && sameBlocks(cached.blocks, blocks) ? cached.blocks : blocks
+    blocksCaches.set(dispatch, { blocks: kept, state })
+    return kept
   })
-}
+
+/**
+ * The path of the field this component renders, right after a row has moved. The `path` prop is
+ * rendered on the server and stays stale until the server answers.
+ */
+export const useCurrentPath = (potentiallyStalePath: string): string =>
+  useField({ potentiallyStalePath }).path
 
 export const useFormType = (): FormType | undefined =>
   useFormFields(([state]) => {

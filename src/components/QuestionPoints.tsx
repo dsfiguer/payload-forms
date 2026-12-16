@@ -6,7 +6,7 @@ import { useId } from 'react'
 import { PointsInput } from './AnswerKeyInputs.js'
 import { questionPointsOf, withQuestionPoints } from './answerKeyModel.js'
 import { choiceBlockTypes, parentPathOf, readBlockType, readText } from './formBlocks.js'
-import { useAnswerKeyAccess, useAnswerKeyStore, useFormType } from './formHooks.js'
+import { useAnswerKeyAccess, useAnswerKeyStore, useCurrentPath, useFormType } from './formHooks.js'
 
 import styles from './AnswerKeyControls.module.css'
 
@@ -15,8 +15,8 @@ const defaultQuestionPoints = 1
 /**
  * "Points for a correct answer" on a quiz choice question. Empty means the default of 1.
  */
-export const QuestionPoints: UIFieldClientComponent = ({ path, readOnly }) => {
-  const blockPath = parentPathOf(path)
+export const QuestionPoints: UIFieldClientComponent = ({ path: renderedPath, readOnly }) => {
+  const blockPath = parentPathOf(useCurrentPath(renderedPath))
   const hintId = useId()
   const formType = useFormType()
   const blockType = useFormFields(([state]) => readBlockType(state, blockPath))

@@ -4,14 +4,15 @@ import type { OptionObject, SelectFieldClientProps } from 'payload'
 import type { ReactElement } from 'react'
 
 import { describeBlock, isNamedInputBlock, readText } from './formBlocks.js'
-import { useFormBlocks } from './formHooks.js'
+import { useCurrentPath, useFormBlocks } from './formHooks.js'
 
 /**
  * The "Field to use" of a payment price condition: a list of the form's named fields, other
  * payment fields excluded. A stored name that is not in the list stays, marked.
  */
 export const PaymentFieldToUse = (props: SelectFieldClientProps): ReactElement => {
-  const { field, path } = props
+  const { field } = props
+  const path = useCurrentPath(props.path)
   const blocks = useFormBlocks()
   const stored = useFormFields(([state]) => readText(state, path))
 

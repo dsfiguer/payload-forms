@@ -1,4 +1,4 @@
-import type { Payload, TypedUser } from 'payload'
+import type { PayloadRequest } from 'payload'
 import { Forbidden } from 'payload'
 
 import { asCollectionSlug } from '../collections/slug.js'
@@ -12,9 +12,9 @@ export type LoadedSubmissions = {
   isDenied: boolean
   /** There are more submissions than were read. */
   isTruncated: boolean
-  /** Newest first. */
-  rows: SubmissionRow[]
-  /** Submissions this form has, as far as the user may read them. */
+  /** Submissions handed over, as far as the user may read them. */
+  read: number
+  /** Submissions this form has when reading began. */
   total: number
 }
 
@@ -44,48 +44,64 @@ const toRow = (doc: unknown): SubmissionRow => {
   return row
 }
 
+const newestCreatedAt = (doc: unknown): string | undefined => {
+  const createdAt = isRecord(doc) ? doc.createdAt : undefined
+  return typeof createdAt === 'string' ? createdAt : undefined
+}
+
 /**
  * Reads the form's submissions with the user's own access, 500 a page, newest first, up to
- * 10,000. Only the answers and the result are selected.
+ * 10,000, and hands each page to `onRows`. Only the answers and the result are selected. Pages
+ * after the first stop at the newest submission of the first page, so submissions that arrive
+ * during the read do not shift the pages. `req` carries the user and the request's headers to
+ * the access functions.
  */
 export const loadSubmissionRows = async ({
   formId,
-  payload,
+  onRows,
+  req,
   slug,
-  user,
 }: {
   formId: number | string
-  payload: Payload
+  onRows: (rows: SubmissionRow[]) => void
+  req: PayloadRequest
   slug: string
-  user: TypedUser | undefined
 }): Promise<LoadedSubmissions> => {
-  const rows: SubmissionRow[] = []
+  let read = 0
   let total = 0
+  let newest: string | undefined
   try {
-    for (let page = 1; rows.length < resultsRowLimit; page++) {
-      const result = await payload.find({
+    for (let page = 1; read < resultsRowLimit; page++) {
+      const result = await req.payload.find({
         collection: asCollectionSlug(slug),
         depth: 0,
-        limit: resultsPageSize,
+        limit: Math.min(resultsPageSize, resultsRowLimit - read),
         overrideAccess: false,
         page,
         pagination: true,
-        select: { result: true, submissionData: true },
-        sort: '-createdAt',
-        user,
-        where: { form: { equals: formId } },
+        req,
+        select: { createdAt: true, result: true, submissionData: true },
+        sort: ['-createdAt', '-id'],
+        where:
+          newest === undefined
+            ? { form: { equals: formId } }
+            : { and: [{ form: { equals: formId } }, { createdAt: { less_than_equal: newest } }] },
       })
-      total = result.totalDocs
-      rows.push(...result.docs.map(toRow))
-      if (!result.hasNextPage) {
+      if (page === 1) {
+        total = result.totalDocs
+        newest = newestCreatedAt(result.docs[0])
+      }
+      read += result.docs.length
+      onRows(result.docs.map(toRow))
+      if (!result.hasNextPage || result.docs.length === 0) {
         break
       }
     }
   } catch (error) {
     if (error instanceof Forbidden) {
-      return { isDenied: true, isTruncated: false, rows: [], total: 0 }
+      return { isDenied: true, isTruncated: false, read: 0, total: 0 }
     }
     throw error
   }
-  return { isDenied: false, isTruncated: total > rows.length, rows, total }
+  return { isDenied: false, isTruncated: total > read, read, total }
 }

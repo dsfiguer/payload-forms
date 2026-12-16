@@ -4,14 +4,15 @@ import type { OptionObject, SelectFieldClientProps } from 'payload'
 import type { ReactElement } from 'react'
 
 import { blockIndexOf, describeBlock, earlierNamedBlocks, readText } from './formBlocks.js'
-import { useFormBlocks } from './formHooks.js'
+import { useCurrentPath, useFormBlocks } from './formHooks.js'
 
 /**
  * The "Field" of a condition: a list of the named fields that come before this one. A stored name
  * that is not in the list stays, marked, so the editor sees what is wrong.
  */
 export const ConditionField = (props: SelectFieldClientProps): ReactElement => {
-  const { field, path } = props
+  const { field } = props
+  const path = useCurrentPath(props.path)
   const blocks = useFormBlocks()
   const stored = useFormFields(([state]) => readText(state, path))
 
