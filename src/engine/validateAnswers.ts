@@ -21,6 +21,7 @@ export const answerMessages = {
   invalidText: 'Enter text.',
   invalidBoolean: 'Must be true or false.',
   required: 'This field is required.',
+  tooLong: 'This answer is too long.',
   unknownField: 'This form has no field with this name.',
 } as const
 
@@ -47,6 +48,8 @@ export type RawSubmissionEntry = {
 type Checked = { blank: true } | { message: string } | { stored: string }
 
 const maxEmailLength = 254
+export const maxAnswerLength = 100_000
+const forbiddenEmailCharacters = new Set([',', ';', '<', '>', '"', '(', ')'])
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -60,7 +63,7 @@ const isEmail = (text: string): boolean => {
     return false
   }
   for (const character of text) {
-    if (character.trim() === '') {
+    if (character.trim() === '' || forbiddenEmailCharacters.has(character)) {
       return false
     }
   }
@@ -171,6 +174,23 @@ const checkValue = (block: FormBlock, value: unknown): Checked => {
   }
 }
 
+const isTooLong = (value: unknown): boolean => {
+  if (typeof value === 'string') {
+    return value.length > maxAnswerLength
+  }
+  if (!Array.isArray(value)) {
+    return false
+  }
+  let size = 0
+  for (const entry of value as unknown[]) {
+    size += (typeof entry === 'string' ? entry.length : 0) + 1
+    if (size > maxAnswerLength) {
+      return true
+    }
+  }
+  return false
+}
+
 const blankStoredValue = (block: FormBlock): string => {
   if (block.blockType === 'checkbox') {
     return 'false'
@@ -201,7 +221,16 @@ export const validateAnswers = (args: {
     }
   }
 
-  const knownNames = new Set(blocks.filter(isInputBlock).map((block) => block.name))
+  const inputBlocks = blocks.filter(isInputBlock)
+  if (submissionData.length > inputBlocks.length) {
+    return {
+      answers,
+      errors: [{ field: 'submissionData', message: answerMessages.unknownField }],
+    }
+  }
+
+  const knownNames = new Set(inputBlocks.map((block) => block.name))
+  const tooLong = new Set<string>()
   const submitted = new Map<string, unknown>()
   const repeated = new Set<string>()
   const rejected = new Set<string>()
@@ -230,12 +259,23 @@ export const validateAnswers = (args: {
       }
       continue
     }
+    if (isTooLong(row.value)) {
+      tooLong.add(field)
+      errors.push({ field, message: answerMessages.tooLong })
+      submitted.set(field, undefined)
+      continue
+    }
     submitted.set(field, row.value)
   }
 
   const checked = new Set<string>()
   for (const block of resolveVisibility(blocks, submitted).blocks) {
-    if (!isInputBlock(block) || repeated.has(block.name) || checked.has(block.name)) {
+    if (
+      !isInputBlock(block) ||
+      repeated.has(block.name) ||
+      tooLong.has(block.name) ||
+      checked.has(block.name)
+    ) {
       continue
     }
     checked.add(block.name)

@@ -405,3 +405,18 @@ export const assertSlugsAvailable = (
     }
   }
 }
+
+export const assertRedirectRelationships = (
+  options: Pick<ResolvedFormsPluginOptions, 'redirectRelationships'>,
+  knownSlugs: readonly string[],
+): void => {
+  for (const slug of options.redirectRelationships) {
+    if (!knownSlugs.includes(slug)) {
+      throw optionError(
+        'redirectRelationships',
+        `no collection with slug "${slug}"`,
+        `Use one of: ${knownSlugs.join(', ')}.`,
+      )
+    }
+  }
+}

@@ -11,15 +11,12 @@ import { scoreAnswers } from '../../engine/scoreAnswers.js'
 import { validateAnswers } from '../../engine/validateAnswers.js'
 import type { ResolvedFormsPluginOptions } from '../../options.js'
 import type { FormResult, RespondentResult, ReviewEntry, StoredAnswer } from '../../types.js'
-import { isAdminRequest } from '../access.js'
 import { loadForm, readId } from '../forms/loadForm.js'
 import { isRecord } from '../forms/validators.js'
 import { asCollectionSlug } from '../slug.js'
 
 export const formMissingMessage = 'Cannot create this submission because this form does not exist.'
 export const disabledMessage = 'Forms are not accepting submissions.'
-
-const hiddenFormFields = ['answerKeys', 'emails', 'outcomes']
 
 const validationError = (
   options: ResolvedFormsPluginOptions,
@@ -119,17 +116,6 @@ export const scoreAndCharge =
     return nextData
   }
 
-const withoutFormSecrets = (form: unknown): unknown => {
-  if (!isRecord(form)) {
-    return form
-  }
-  const visible = { ...form }
-  for (const name of hiddenFormFields) {
-    delete visible[name]
-  }
-  return visible
-}
-
 const readRespondentResult = (stored: unknown): RespondentResult | undefined => {
   if (!isRecord(stored) || typeof stored.score !== 'number') {
     return undefined
@@ -167,15 +153,10 @@ export const shapeCreateResponse =
     if (params.operation !== 'create' || !isRecord(params.result)) {
       return params.result
     }
-    const { args, req, result } = params
+    const { req, result } = params
     const response: Record<string, unknown> = { ...result }
     delete response.result
     delete response.review
-
-    const mayReadFormSecrets = args.overrideAccess !== false || isAdminRequest(req)
-    if (!mayReadFormSecrets) {
-      response.form = withoutFormSecrets(response.form)
-    }
 
     const submissionId = readId(response.id)
     const form = await loadForm({ id: response.form, formSlug: options.formSlug, req })

@@ -3,7 +3,7 @@ import { APIError } from 'payload'
 
 import { isRecord } from './validators.js'
 
-const protectedFieldName = 'answerKeys'
+const protectedFieldNames = ['answerKeys', 'emails', 'outcomes']
 
 const sortEntries = (sort: unknown): string[] => {
   if (typeof sort === 'string') {
@@ -22,11 +22,11 @@ const namesProtectedField = (entry: string): boolean =>
     .trim()
     .replace(/^[+-]+/, '')
     .split('.')
-    .includes(protectedFieldName)
+    .some((part) => protectedFieldNames.includes(part))
 
 /**
- * Before 3.88 Payload does not check field access on sort paths, so sorting by `answerKeys` would
- * leak its order to anyone who can read forms.
+ * Before 3.88 Payload does not check field access on sort paths, so sorting by `answerKeys`,
+ * `outcomes` or `emails` would leak their order to anyone who can read forms.
  */
 export const refuseProtectedSort: CollectionBeforeOperationHook = ({ args }) => {
   if (sortEntries(readSort(args)).some(namesProtectedField)) {

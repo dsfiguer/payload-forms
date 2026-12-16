@@ -378,6 +378,7 @@ export const generateFormCollection = (options: ResolvedFormsPluginOptions): Col
       ...formOverrides.access,
     },
     admin: {
+      defaultColumns: ['title', 'formType', 'updatedAt'],
       enableRichTextRelationship: false,
       useAsTitle: 'title',
       ...formOverrides.admin,

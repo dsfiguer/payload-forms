@@ -1,6 +1,12 @@
-import type { Field, GroupField } from 'payload'
+import type { Field, GroupField, TextField } from 'payload'
 
 import { isAdminUser } from '../access.js'
+
+/** Set by `handlePayment` on the server; field access runs before it, so the output is kept. */
+const serverOnlyAccess: NonNullable<TextField['access']> = {
+  create: () => false,
+  update: () => false,
+}
 
 export const defaultPaymentFields: Field = {
   name: 'payment',
@@ -14,11 +20,13 @@ export const defaultPaymentFields: Field = {
     {
       name: 'status',
       type: 'text',
+      access: serverOnlyAccess,
       label: 'Status',
     },
     {
       name: 'amount',
       type: 'number',
+      access: serverOnlyAccess,
       admin: {
         description: 'Amount in cents',
       },

@@ -50,6 +50,7 @@ export const generateSubmissionCollection = (
   }
 
   return {
+    disableDuplicate: true,
     ...formSubmissionOverrides,
     slug: options.formSubmissionSlug,
     access: {
@@ -59,6 +60,7 @@ export const generateSubmissionCollection = (
       ...formSubmissionOverrides.access,
     },
     admin: {
+      defaultColumns: ['form', 'createdAt', 'result.percentage'],
       ...formSubmissionOverrides.admin,
       enableRichTextRelationship: false,
     },

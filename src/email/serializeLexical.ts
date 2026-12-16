@@ -81,7 +81,7 @@ const serializeLink = (node: LexicalNode, children: string, variables: Variables
     const { id } = fields.doc.value
     href = typeof id === 'string' || typeof id === 'number' ? String(id) : ''
   }
-  href = replaceDoubleCurlys(href, variables.visible, variables.hidden)
+  href = replaceDoubleCurlys(href, variables.visible, variables.hidden, 'raw')
   const target = fields.newTab ? ' rel="noopener noreferrer" target="_blank"' : ''
   return `<a href="${escapeHtml(sanitizeUrl(href))}"${target}>${children}</a>`
 }

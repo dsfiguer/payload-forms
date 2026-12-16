@@ -81,6 +81,8 @@ export const answerKeysField: JSONField = {
   },
   admin: {
     description: 'Correct answers and points. Edited beside each option.',
+    disableListColumn: true,
+    disableListFilter: true,
     hidden: true,
   },
   jsonSchema: answerKeysSchema,

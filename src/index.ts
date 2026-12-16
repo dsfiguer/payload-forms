@@ -3,7 +3,12 @@ import type { Config } from 'payload'
 import { generateFormCollection } from './collections/forms/index.js'
 import { generateSubmissionCollection } from './collections/submissions/index.js'
 import { allComponentPaths } from './components/componentPaths.js'
-import { assertSlugsAvailable, resolveOptions, type FormsPluginOptions } from './options.js'
+import {
+  assertRedirectRelationships,
+  assertSlugsAvailable,
+  resolveOptions,
+  type FormsPluginOptions,
+} from './options.js'
 
 export { fields } from './collections/forms/fields.js'
 export type { FieldBlocks } from './collections/forms/fields.js'
@@ -29,6 +34,15 @@ export const formsPlugin =
       options,
       existingCollections.map(({ slug }) => slug),
     )
+
+    const payloadDefaultUsers =
+      config.admin?.user || existingCollections.some(({ auth }) => auth) ? [] : ['users']
+    assertRedirectRelationships(options, [
+      ...existingCollections.map(({ slug }) => slug),
+      options.formSlug,
+      options.formSubmissionSlug,
+      ...payloadDefaultUsers,
+    ])
 
     const dependencies: NonNullable<NonNullable<Config['admin']>['dependencies']> = {
       ...config.admin?.dependencies,

@@ -3,7 +3,8 @@ import type { CollectionAfterChangeHook } from 'payload'
 import { loadForm } from '../collections/forms/loadForm.js'
 import { isRecord } from '../collections/forms/validators.js'
 import type { ResolvedFormsPluginOptions } from '../options.js'
-import type { Email, FormattedEmail } from '../types.js'
+import { parseChoiceList } from '../engine/answerValues.js'
+import type { Email, FormattedEmail, FormBlock } from '../types.js'
 import type { EmailVariable } from './replaceDoubleCurlys.js'
 import { replaceDoubleCurlys } from './replaceDoubleCurlys.js'
 import { serializeLexical } from './serializeLexical.js'
@@ -11,12 +12,21 @@ import { serializeSlate } from './serializeSlate.js'
 
 type AfterChangeParams = Parameters<CollectionAfterChangeHook>[0]
 
-const readSubmittedAnswers = (submissionData: unknown): EmailVariable[] =>
-  (Array.isArray(submissionData) ? (submissionData as unknown[]) : []).flatMap((entry) =>
-    isRecord(entry) && typeof entry.field === 'string' && typeof entry.value === 'string'
-      ? [{ field: entry.field, value: entry.value }]
-      : [],
+const readSubmittedAnswers = (
+  submissionData: unknown,
+  blocks: readonly FormBlock[],
+): EmailVariable[] => {
+  const multiSelectNames = new Set(
+    blocks.filter(({ blockType }) => blockType === 'multiSelect').map(({ name }) => name),
   )
+  return (Array.isArray(submissionData) ? (submissionData as unknown[]) : []).flatMap((entry) => {
+    if (!isRecord(entry) || typeof entry.field !== 'string' || typeof entry.value !== 'string') {
+      return []
+    }
+    const chosen = multiSelectNames.has(entry.field) ? parseChoiceList(entry.value) : undefined
+    return [{ field: entry.field, value: chosen ? chosen.join(', ') : entry.value }]
+  })
+}
 
 const textOrEmpty = (value: unknown): string => {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
@@ -63,12 +73,14 @@ export const sendSubmissionEmails = async (
     }
 
     const submissionData: EmailVariable[] = [
-      ...readSubmittedAnswers(data?.submissionData),
+      ...readSubmittedAnswers(data?.submissionData, form?.blocks ?? []),
       { field: 'formSubmissionID', value: formSubmissionID },
     ]
     const resultVariables = readResultVariables(data?.result)
-    const fill = (text: string): string =>
-      replaceDoubleCurlys(text, submissionData, resultVariables)
+    const fillAddress = (text: string): string =>
+      replaceDoubleCurlys(text, submissionData, resultVariables, 'address')
+    const fillSubject = (text: string): string =>
+      replaceDoubleCurlys(text, submissionData, resultVariables, 'header')
 
     const formattedEmails: FormattedEmail[] = emails.map((email) => {
       const emailTo = email.emailTo || options.defaultToEmail || payload.email.defaultFromAddress
@@ -77,13 +89,13 @@ export const sendSubmissionEmails = async (
         : serializeSlate(email.message, submissionData, resultVariables)
 
       return {
-        bcc: email.bcc ? fill(email.bcc) : '',
-        cc: email.cc ? fill(email.cc) : '',
-        from: fill(email.emailFrom),
+        bcc: email.bcc ? fillAddress(email.bcc) : '',
+        cc: email.cc ? fillAddress(email.cc) : '',
+        from: fillAddress(email.emailFrom),
         html: `<div>${serializedMessage}</div>`,
-        replyTo: fill(email.replyTo || email.emailFrom),
-        subject: fill(email.subject),
-        to: fill(emailTo),
+        replyTo: fillAddress(email.replyTo || email.emailFrom),
+        subject: fillSubject(email.subject),
+        to: fillAddress(emailTo),
       }
     })
 

@@ -70,7 +70,12 @@ const serializeNodes = (nodes: unknown, variables: Variables): string => {
         return `<p style="padding-left: 20px">${children}</p>`
       }
       if (type === 'link') {
-        const href = replaceDoubleCurlys(node.url ?? '', variables.visible, variables.hidden)
+        const href = replaceDoubleCurlys(
+          node.url ?? '',
+          variables.visible,
+          variables.hidden,
+          'raw',
+        )
         return `<a href="${escapeHtml(sanitizeUrl(href))}">${children}</a>`
       }
       return `<p>${children}</p>`
