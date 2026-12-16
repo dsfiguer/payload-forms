@@ -1,0 +1,71 @@
+body {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  margin: 0;
+  color: #1a1a1a;
+}
+.site-header {
+  display: flex;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid #ccc;
+}
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.field {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+.field label,
+.field legend {
+  display: block;
+  font-weight: 600;
+  padding: 0;
+}
+.field .choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+.field input[type='text'],
+.field input[type='email'],
+.field input[type='number'],
+.field input[type='date'],
+.field select,
+.field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.4rem;
+  font: inherit;
+}
+.field [aria-invalid='true'] {
+  border-color: #b00020;
+}
+.hint {
+  margin: 0;
+  color: #555;
+  font-size: 0.9rem;
+}
+.error {
+  margin: 0.25rem 0 0;
+  color: #b00020;
+}
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+}

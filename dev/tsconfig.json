@@ -10,6 +10,7 @@
       "@payload-config": ["./payload.config.ts"],
       "@dsfiguer/payload-forms": ["../src/index.ts"],
       "@dsfiguer/payload-forms/client": ["../src/exports/client.ts"],
+      "@dsfiguer/payload-forms/react": ["../src/exports/react.ts"],
       "@dsfiguer/payload-forms/rsc": ["../src/exports/rsc.ts"]
     },
     "plugins": [{ "name": "next" }]

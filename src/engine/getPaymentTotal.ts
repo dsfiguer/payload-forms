@@ -15,7 +15,9 @@ export const getPaymentTotal = (
         priceCondition
 
       const valueOfField =
-        fieldValues && Object.hasOwn(fieldValues, fieldToUse) ? fieldValues[fieldToUse] : undefined
+        fieldToUse && fieldValues && Object.hasOwn(fieldValues, fieldToUse)
+          ? fieldValues[fieldToUse]
+          : undefined
 
       if (
         valueOfField &&

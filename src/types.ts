@@ -35,12 +35,13 @@ export type FormOption = {
 }
 
 export type PriceCondition = {
-  condition: 'equals' | 'hasValue' | 'notEquals'
-  fieldToUse: string
-  operator: 'add' | 'divide' | 'multiply' | 'subtract'
-  valueForCondition: string
-  valueForOperator: number | string
-  valueType: 'static' | 'valueOfField'
+  condition?: 'equals' | 'hasValue' | 'notEquals' | null
+  fieldToUse?: null | string
+  id?: null | string
+  operator?: 'add' | 'divide' | 'multiply' | 'subtract' | null
+  valueForCondition?: null | string
+  valueForOperator?: null | number | string
+  valueType?: 'static' | 'valueOfField' | null
 }
 
 export type PaymentField = {
@@ -68,7 +69,7 @@ export type FormBlock = {
   basePrice?: null | number
   blockName?: null | string
   blockType: string
-  defaultValue?: boolean | null | string
+  defaultValue?: boolean | null | number | string
   description?: null | string
   id?: null | string
   label?: null | string
