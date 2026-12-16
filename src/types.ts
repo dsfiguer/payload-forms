@@ -4,6 +4,12 @@ export const allFormTypes: readonly FormType[] = ['form', 'survey', 'quiz', 'ass
 
 export type RespondentResultMode = 'none' | 'score' | 'answers'
 
+export const allRespondentResultModes: readonly RespondentResultMode[] = [
+  'none',
+  'score',
+  'answers',
+]
+
 export type ConditionOperator =
   | 'contains'
   | 'equals'
@@ -125,17 +131,17 @@ export type Outcome = {
   title: string
 }
 
-export type FormResult = {
-  maxScore: number
-  outcome: null | string
-  passed: boolean | null
-  percentage: number
-  score: number
-}
-
 export type ResultOutcome = {
   description: null | string
   title: string
+}
+
+export type FormResult = {
+  maxScore: number
+  outcome: null | ResultOutcome
+  passed: boolean | null
+  percentage: number
+  score: number
 }
 
 /**

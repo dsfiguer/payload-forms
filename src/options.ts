@@ -4,10 +4,10 @@ import type {
   CollectionBeforeChangeHook,
   CollectionConfig,
   Field,
+  SelectField,
 } from 'payload'
 
 import type { FormattedEmail, FormType } from './types.js'
-
 import { allFormTypes } from './types.js'
 
 export type FieldsOverride = (args: { defaultFields: Field[] }) => Field[]
@@ -16,7 +16,14 @@ export type FormsCollectionOverrides = { fields?: FieldsOverride } & Partial<
   Omit<CollectionConfig, 'fields'>
 >
 
-export type FieldsOption = Record<string, boolean | Partial<Block>>
+/**
+ * Overrides for the `payment` block. `paymentProcessor` becomes a select field in the block.
+ */
+export type PaymentFieldConfig = Partial<Block> & {
+  paymentProcessor?: Partial<Omit<SelectField, 'hasMany' | 'type' | 'validate'>>
+}
+
+export type FieldsOption = Record<string, boolean | PaymentFieldConfig>
 
 export type BeforeEmail = (
   emails: FormattedEmail[],
@@ -221,7 +228,7 @@ const resolveFields = (value: unknown): FieldsOption => {
   if (value !== undefined && !isPlainObject(value)) {
     throw optionError('fields', 'must be an object', 'Pass { <field>: true | false | overrides }.')
   }
-  const entries = new Map<string, boolean | Partial<Block>>(
+  const entries = new Map<string, boolean | PaymentFieldConfig>(
     builtInFieldNames.map((name) => [name, !fieldsOffByDefault.includes(name)]),
   )
 

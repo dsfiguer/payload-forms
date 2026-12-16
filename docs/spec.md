@@ -34,10 +34,10 @@ Exports: root `formsPlugin`, `fields`, `getPaymentTotal` and types; `/client` ad
 
 ### Collections
 - `forms` and `form-submissions`, with the official field names, block slugs and access defaults of 3.96.0, so data made with the official plugin keeps working. Emails and submissions are readable only by users of `config.admin.user`.
-- Registering this and the official plugin together needs other slugs, set through the overrides. On Postgres and SQLite a forms slug of at most 18 characters is safe; Payload throws on table or enum names over 63 characters.
+- Registering this and the official plugin together needs other slugs, set through the overrides. On Postgres and SQLite a forms slug of at most 18 characters is safe (15 with `payment` on); Payload throws on table or enum names over 63 characters.
 
 ### Added to `forms`
-- `formType` (select, default `form`).
+- `formType` (select, default `form`, or the first entry of `formTypes` when `form` is not listed).
 - `passMark` (number 0 to 100, percent, optional, quiz only).
 - `respondentResult` (select: `none`, `score` (default), `answers`; quiz and assessment; `answers` is for quizzes only and acts as `score` on an assessment).
 - `outcomes` (array, assessment only, admin-only read): `title` (localized, required), `fromScore` (number, required, unique), `description` (textarea, localized). The respondent gets the outcome with the highest `fromScore` at or below their score.
@@ -106,7 +106,7 @@ Submission, HTTP 400 `ValidationError`, `path` is the field name:
 Submission when disabled, HTTP 503: `Forms are not accepting submissions.`
 
 Form editing:
-- `Another field already uses this name.` / `Another option already uses this value.` / `Pick a field that comes before this one.` / `Mark a correct answer on at least one question.` / `Mark only one correct answer.` / `Another outcome already starts at this score.` / `Maximum must be greater than minimum, by at most 20.`
+- `Another field already uses this name.` / `Another option already uses this value.` / `Pick a field that comes before this one.` / `Mark a correct answer on at least one question.` / `Mark only one correct answer.` / `Another outcome already starts at this score.` / `Maximum must be greater than minimum, by at most 20.` / `Use whole numbers for the minimum and maximum.`
 
 Sort by a protected field, HTTP 403: `You cannot sort by this field.`
 

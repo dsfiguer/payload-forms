@@ -68,7 +68,10 @@ export interface Config {
   blocks: {};
   collections: {
     posts: Post;
+    pages: Page;
     media: Media;
+    forms: Form;
+    'form-submissions': FormSubmission;
     'payload-kv': PayloadKv;
     users: User;
     'payload-locked-documents': PayloadLockedDocument;
@@ -78,7 +81,10 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     posts: PostsSelect<false> | PostsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    forms: FormsSelect<false> | FormsSelect<true>;
+    'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -130,6 +136,16 @@ export interface Post {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
@@ -145,6 +161,536 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forms".
+ */
+export interface Form {
+  id: number;
+  title: string;
+  formType: 'form' | 'survey' | 'quiz' | 'assessment';
+  fields?:
+    | (
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            defaultValue?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'checkbox';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'country';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            defaultValue?: string | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'date';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'email';
+          }
+        | {
+            message?: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            } | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'message';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            placeholder?: string | null;
+            options?:
+              | {
+                  label: string;
+                  value: string;
+                  id?: string | null;
+                }[]
+              | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'multiSelect';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: number | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'number';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            basePrice?: number | null;
+            paymentProcessor?: 'stripe' | null;
+            priceConditions?:
+              | {
+                  fieldToUse?: string | null;
+                  condition?: ('hasValue' | 'equals' | 'notEquals') | null;
+                  valueForCondition?: string | null;
+                  operator?: ('add' | 'subtract' | 'multiply' | 'divide') | null;
+                  valueType?: ('static' | 'valueOfField') | null;
+                  valueForOperator?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'payment';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: string | null;
+            options?:
+              | {
+                  label: string;
+                  value: string;
+                  id?: string | null;
+                }[]
+              | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'radio';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            min?: number | null;
+            max?: number | null;
+            minLabel?: string | null;
+            maxLabel?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'scale';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: string | null;
+            placeholder?: string | null;
+            options?:
+              | {
+                  label: string;
+                  value: string;
+                  id?: string | null;
+                }[]
+              | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'select';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'state';
+          }
+        | {
+            title?: string | null;
+            description?: string | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'step';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: string | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'text';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: string | null;
+            required?: boolean | null;
+            /**
+             * Show this only when the conditions below are met. A condition can use an earlier field.
+             */
+            showIf?:
+              | {
+                  field: string;
+                  operator:
+                    'equals' | 'notEquals' | 'contains' | 'greaterThan' | 'lessThan' | 'isAnswered' | 'isNotAnswered';
+                  value?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            showIfMatch?: ('all' | 'any') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'textarea';
+          }
+      )[]
+    | null;
+  answerKeys?: {
+    correct?: string[];
+    field: string;
+    optionPoints?: {
+      points: number;
+      value: string;
+    }[];
+    points?: number;
+  }[];
+  /**
+   * Percent of the points needed to pass.
+   */
+  passMark?: number | null;
+  /**
+   * What the respondent sees after submitting. Showing the answers works for quizzes only; an assessment shows the score.
+   */
+  respondentResult?: ('none' | 'score' | 'answers') | null;
+  /**
+   * The respondent gets the outcome with the highest "From score" at or below their score.
+   */
+  outcomes?:
+    | {
+        title: string;
+        fromScore: number;
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  submitButtonLabel?: string | null;
+  /**
+   * Choose whether to display an on-page message or redirect to a different page after they submit the form.
+   */
+  confirmationType?: ('message' | 'redirect') | null;
+  confirmationMessage?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  redirect?: {
+    type?: ('reference' | 'custom') | null;
+    reference?: {
+      relationTo: 'pages';
+      value: number | Page;
+    } | null;
+    url?: string | null;
+  };
+  /**
+   * Send custom emails when the form submits. Use comma separated lists to send the same email to multiple recipients. To reference a value from this form, wrap that field's name with double curly brackets, i.e. {{firstName}}. You can use a wildcard {{*}} to output all data and {{*:table}} to format it as an HTML table in the email. On a quiz or assessment, {{result.score}}, {{result.maxScore}}, {{result.percentage}}, {{result.passed}} and {{result.outcome}} give the result.
+   */
+  emails?:
+    | {
+        emailTo?: string | null;
+        cc?: string | null;
+        bcc?: string | null;
+        replyTo?: string | null;
+        emailFrom?: string | null;
+        subject: string;
+        /**
+         * Enter the message that should be sent in this email.
+         */
+        message?: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        } | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions".
+ */
+export interface FormSubmission {
+  id: number;
+  form: number | Form;
+  submissionData?:
+    | {
+        field: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  result?: {
+    score?: number | null;
+    maxScore?: number | null;
+    percentage?: number | null;
+    passed?: boolean | null;
+    outcome?: {
+      title?: string | null;
+      description?: string | null;
+    };
+  };
+  payment?: {
+    field?: string | null;
+    status?: string | null;
+    /**
+     * Amount in cents
+     */
+    amount?: number | null;
+    paymentProcessor?: string | null;
+    creditCard?: {
+      token?: string | null;
+      brand?: string | null;
+      number?: string | null;
+    };
+  };
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -201,8 +747,20 @@ export interface PayloadLockedDocument {
         value: number | Post;
       } | null)
     | ({
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'forms';
+        value: number | Form;
+      } | null)
+    | ({
+        relationTo: 'form-submissions';
+        value: number | FormSubmission;
       } | null)
     | ({
         relationTo: 'users';
@@ -260,6 +818,15 @@ export interface PostsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -274,6 +841,425 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forms_select".
+ */
+export interface FormsSelect<T extends boolean = true> {
+  title?: T;
+  formType?: T;
+  fields?:
+    | T
+    | {
+        checkbox?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              required?: T;
+              defaultValue?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        country?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        date?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              required?: T;
+              defaultValue?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        email?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        message?:
+          | T
+          | {
+              message?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        multiSelect?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              placeholder?: T;
+              options?:
+                | T
+                | {
+                    label?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        number?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              defaultValue?: T;
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        payment?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              basePrice?: T;
+              paymentProcessor?: T;
+              priceConditions?:
+                | T
+                | {
+                    fieldToUse?: T;
+                    condition?: T;
+                    valueForCondition?: T;
+                    operator?: T;
+                    valueType?: T;
+                    valueForOperator?: T;
+                    id?: T;
+                  };
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        radio?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              defaultValue?: T;
+              options?:
+                | T
+                | {
+                    label?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        scale?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              min?: T;
+              max?: T;
+              minLabel?: T;
+              maxLabel?: T;
+              width?: T;
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        select?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              defaultValue?: T;
+              placeholder?: T;
+              options?:
+                | T
+                | {
+                    label?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        state?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        step?:
+          | T
+          | {
+              title?: T;
+              description?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        text?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              defaultValue?: T;
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+        textarea?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              defaultValue?: T;
+              required?: T;
+              showIf?:
+                | T
+                | {
+                    field?: T;
+                    operator?: T;
+                    value?: T;
+                    id?: T;
+                  };
+              showIfMatch?: T;
+              id?: T;
+              blockName?: T;
+            };
+      };
+  answerKeys?: T;
+  passMark?: T;
+  respondentResult?: T;
+  outcomes?:
+    | T
+    | {
+        title?: T;
+        fromScore?: T;
+        description?: T;
+        id?: T;
+      };
+  submitButtonLabel?: T;
+  confirmationType?: T;
+  confirmationMessage?: T;
+  redirect?:
+    | T
+    | {
+        type?: T;
+        reference?: T;
+        url?: T;
+      };
+  emails?:
+    | T
+    | {
+        emailTo?: T;
+        cc?: T;
+        bcc?: T;
+        replyTo?: T;
+        emailFrom?: T;
+        subject?: T;
+        message?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions_select".
+ */
+export interface FormSubmissionsSelect<T extends boolean = true> {
+  form?: T;
+  submissionData?:
+    | T
+    | {
+        field?: T;
+        value?: T;
+        id?: T;
+      };
+  result?:
+    | T
+    | {
+        score?: T;
+        maxScore?: T;
+        percentage?: T;
+        passed?: T;
+        outcome?:
+          | T
+          | {
+              title?: T;
+              description?: T;
+            };
+      };
+  payment?:
+    | T
+    | {
+        field?: T;
+        status?: T;
+        amount?: T;
+        paymentProcessor?: T;
+        creditCard?:
+          | T
+          | {
+              token?: T;
+              brand?: T;
+              number?: T;
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

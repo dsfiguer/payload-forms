@@ -6,7 +6,6 @@ import type {
   ReviewEntry,
   StoredAnswer,
 } from '../types.js'
-
 import {
   getScaleBounds,
   isInputBlock,
@@ -56,7 +55,9 @@ export const readAnswerKeys = (raw: unknown): Map<string, ReadAnswerKey> => {
       continue
     }
     const optionPoints = new Map<string, number>()
-    for (const option of Array.isArray(entry.optionPoints) ? (entry.optionPoints as unknown[]) : []) {
+    for (const option of Array.isArray(entry.optionPoints)
+      ? (entry.optionPoints as unknown[])
+      : []) {
       if (isRecord(option) && isString(option.value)) {
         const points = parseNumber(option.points)
         if (points !== undefined && !optionPoints.has(option.value)) {
@@ -100,7 +101,7 @@ const toResult = (
     maxScore > 0 ? Math.min(100, Math.max(0, roundTo((score / maxScore) * 100, 2))) : 0
   return {
     maxScore: roundTo(maxScore, 6),
-    outcome: outcome?.title ?? null,
+    outcome: outcome ? { description: outcome.description ?? null, title: outcome.title } : null,
     passed,
     percentage,
     score: roundTo(score, 6),
@@ -120,19 +121,24 @@ const scoreQuiz = (
   for (const block of questions) {
     const key = keys.get(block.name)
     const isChoiceQuestion = ['multiSelect', 'radio', 'select'].includes(block.blockType)
-    if (!isChoiceQuestion || !key || key.correct.length === 0) {
+    if (!isChoiceQuestion || !key) {
+      continue
+    }
+    const existingOptions = optionValues(block)
+    const correctValues = key.correct.filter((value) => existingOptions.includes(value))
+    if (correctValues.length === 0) {
       continue
     }
     const chosen = chosenValues(block, answerMap.get(block.name))
     const isCorrect =
       block.blockType === 'multiSelect'
-        ? chosen.length > 0 && hasSameMembers(chosen, key.correct)
-        : chosen.length === 1 && key.correct.includes(chosen[0] ?? '')
+        ? chosen.length > 0 && hasSameMembers(chosen, correctValues)
+        : chosen.length === 1 && correctValues.includes(chosen[0] ?? '')
     maxScore += key.points
     if (isCorrect) {
       score += key.points
     }
-    review.push({ correct: isCorrect, correctValues: [...key.correct], field: block.name })
+    review.push({ correct: isCorrect, correctValues, field: block.name })
   }
 
   const result = toResult(score, maxScore, null, null)

@@ -35,6 +35,11 @@ export default buildConfig({
       fields: [],
     },
     {
+      slug: 'pages',
+      admin: { useAsTitle: 'title' },
+      fields: [{ name: 'title', type: 'text', required: true }],
+    },
+    {
       slug: 'media',
       fields: [],
       upload: {
@@ -49,7 +54,16 @@ export default buildConfig({
     await seed(payload)
   },
   plugins: [
-    formsPlugin(),
+    formsPlugin({
+      fields: {
+        payment: {
+          paymentProcessor: {
+            options: [{ label: 'Stripe', value: 'stripe' }],
+          },
+        },
+      },
+      redirectRelationships: ['pages'],
+    }),
   ],
   secret: process.env.PAYLOAD_SECRET || 'test-secret_key',
   sharp,
