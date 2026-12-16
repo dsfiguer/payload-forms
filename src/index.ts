@@ -1,94 +1,28 @@
-import type { CollectionConfig, Config, Field } from 'payload'
+import type { Config } from 'payload'
 
-import { optionError, resolveOptions, type PayloadFormsOptions } from './options.js'
+import { assertSlugsAvailable, resolveOptions, type FormsPluginOptions } from './options.js'
 
-export type { PayloadFormsOptions }
+export { getPaymentTotal } from './engine/getPaymentTotal.js'
+export type {
+  BeforeEmail,
+  FieldsOption,
+  FieldsOverride,
+  FormsCollectionOverrides,
+  FormsPluginOptions,
+  HandlePayment,
+  ResolvedFormsPluginOptions,
+} from './options.js'
+export type * from './types.js'
 
-const itemsSlug = 'example-items'
-const clientComponentPath = '@dsfiguer/payload-forms/client#BeforeDashboardClient'
-const serverComponentPath = '@dsfiguer/payload-forms/rsc#BeforeDashboardServer'
-
-const addedField = (): Field => ({
-  name: 'addedByPlugin',
-  type: 'text',
-  admin: { position: 'sidebar' },
-})
-
-const itemsCollection = (): CollectionConfig => ({
-  slug: itemsSlug,
-  fields: [{ name: 'title', type: 'text' }],
-})
-
-const payloadDefaultUsers = (config: Config): CollectionConfig | undefined =>
-  config.admin?.user || config.collections?.some(({ auth }) => auth)
-    ? undefined
-    : { slug: 'users', admin: { useAsTitle: 'email' }, auth: true, fields: [] }
-
-export const payloadForms =
-  (input?: PayloadFormsOptions) =>
+export const formsPlugin =
+  (input?: FormsPluginOptions) =>
   (config: Config): Config => {
     const options = resolveOptions(input)
-    const defaultUsers = payloadDefaultUsers(config)
-    const ownCollections = [...(config.collections ?? []), itemsCollection()]
-    const known = [...ownCollections, ...(defaultUsers ? [defaultUsers] : [])].map(
-      ({ slug }) => slug,
+    const existingCollections = config.collections ?? []
+    assertSlugsAvailable(
+      options,
+      existingCollections.map(({ slug }) => slug),
     )
 
-    for (const slug of options.collections) {
-      if (!known.includes(slug)) {
-        throw optionError(
-          'collections',
-          `no collection with slug "${slug}"`,
-          `Use one of: ${known.join(', ')}.`,
-        )
-      }
-    }
-
-    const withAddedField = (collection: CollectionConfig): CollectionConfig =>
-      options.collections.includes(collection.slug)
-        ? { ...collection, fields: [...collection.fields, addedField()] }
-        : collection
-    const collections = ownCollections.map(withAddedField)
-    if (defaultUsers && options.collections.includes(defaultUsers.slug)) {
-      collections.push(withAddedField(defaultUsers))
-    }
-
-    const admin: NonNullable<Config['admin']> = {
-      ...config.admin,
-      dependencies: {
-        ...config.admin?.dependencies,
-        [clientComponentPath]: { path: clientComponentPath, type: 'component' },
-        [serverComponentPath]: { path: serverComponentPath, type: 'component' },
-      },
-    }
-
-    if (options.disabled) {
-      return { ...config, admin, collections }
-    }
-
-    return {
-      ...config,
-      admin: {
-        ...admin,
-        components: {
-          ...admin.components,
-          beforeDashboard: [
-            ...(admin.components?.beforeDashboard ?? []),
-            clientComponentPath,
-            serverComponentPath,
-          ],
-        },
-      },
-      collections,
-      onInit: async (payload) => {
-        await config.onInit?.(payload)
-        const { totalDocs } = await payload.count({ collection: itemsSlug })
-        if (totalDocs === 0) {
-          await payload.create({
-            collection: itemsSlug,
-            data: { title: 'Created by payload-forms' },
-          })
-        }
-      },
-    }
+    return { ...config, collections: [...existingCollections] }
   }

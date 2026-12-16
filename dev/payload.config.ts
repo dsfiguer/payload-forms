@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { payloadForms } from '@dsfiguer/payload-forms'
+import { formsPlugin } from '@dsfiguer/payload-forms'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
@@ -49,11 +49,7 @@ export default buildConfig({
     await seed(payload)
   },
   plugins: [
-    payloadForms({
-      collections: {
-        posts: true,
-      },
-    }),
+    formsPlugin(),
   ],
   secret: process.env.PAYLOAD_SECRET || 'test-secret_key',
   sharp,

@@ -47,7 +47,7 @@ Exports: root `formsPlugin`, `fields`, `getPaymentTotal` and types; `/client` ad
 - Official: `checkbox`, `country`, `date`, `email`, `message`, `number`, `payment`, `radio`, `select`, `state`, `text`, `textarea`.
 - New: `multiSelect` (several options), `scale` (`min`, `max`, `minLabel`, `maxLabel`; integers, default 1 to 5, at most 20 steps apart), `step` (`title`, `description`; starts a new step).
 - All are available for every form type. Fields before the first `step` form the first step.
-- Every block, custom ones too, gets `showIf` (array of `{ field, operator, value }`) and `showIfMatch` (`all` default, or `any`). Operators: `equals`, `notEquals`, `contains`, `greaterThan`, `lessThan`, `isAnswered`, `isNotAnswered`. A condition can only use an earlier field. A hidden field counts as not answered. A hidden step hides its fields.
+- Every block, custom ones too, gets `showIf` (array of `{ field, operator, value }`) and `showIfMatch` (`all` default, or `any`). Operators: `equals`, `notEquals`, `contains`, `greaterThan`, `lessThan`, `isAnswered`, `isNotAnswered`. A condition can only use an earlier field. A hidden field and an unchecked checkbox count as not answered. A hidden step hides its fields. `equals` on a `multiSelect` means exactly that one option; `contains` means it is among the chosen ones. `greaterThan` and `lessThan` compare numbers only.
 
 ### Saving a form
 - Field names are unique. Option values are unique within a field.
@@ -57,9 +57,10 @@ Exports: root `formsPlugin`, `fields`, `getPaymentTotal` and types; `/client` ad
 ### Creating a submission
 1. Every answer is checked against the form: name exists, no duplicates, required visible fields answered, value fits the type (email, number, ISO date, boolean, allowed option or options, scale range). A required checkbox must be true. `payment` answers are not checked for `required`.
 2. Answers to hidden fields are dropped. Values are stored as strings; `multiSelect` as a JSON array string, and accepts an array or that string.
-3. Score is worked out on the server and stored in `result` (admin-only, never taken from the client): `score`, `maxScore`, `percentage`, `passed`, `outcome`.
+3. Score is worked out on the server and stored in `result` (admin-only, never taken from the client): `score`, `maxScore`, `percentage`, `passed`, `outcome` (`title`, `description`, copied at that moment).
    - Quiz: `radio`, `select` and `multiSelect` questions with a correct answer give their points (default 1) or 0. `multiSelect` must match exactly. `passed` is null without a pass mark.
-   - Assessment: the points of the chosen options, plus the chosen number of each `scale`.
+   - Assessment: the points of the chosen options, plus the chosen number of each `scale`. The maximum is the best option of each single choice, all positive options of each `multiSelect` and the top of each `scale`.
+   - `percentage` is rounded to 2 decimals and kept between 0 and 100.
    - Hidden questions count neither in the score nor in the maximum.
 4. `handlePayment` runs, the submission is saved, then emails are sent. A failed email is logged and does not fail the submission.
 5. The create response carries `result` as the form allows: absent for `none`; score fields and outcome (with its description) for `score`; also `review: [{ field, correct, correctValues }]` for `answers`. `review` is in REST and Local API responses, not GraphQL.
@@ -92,13 +93,15 @@ Config, thrown at startup, all prefixed `[@dsfiguer/payload-forms] `:
 - `formSubmissionOverrides.slug: is the same as the forms slug "<slug>". Use another slug.`
 - `formOverrides.slug: a collection with slug "<slug>" already exists. Use another slug, or remove the other plugin.` Same for `formSubmissionOverrides`.
 - `<option>: must be a function. Got <type>.` for `beforeEmail` and `handlePayment`.
+- `formOverrides.slug: must be a non-empty string. Got <type>.` Same for `formSubmissionOverrides`.
 - `defaultToEmail: must be a non-empty string. Pass an email address.`
 - `redirectRelationships: must be an array of collection slugs. Got <type>.`
 - `disabled: must be true or false. Got <type>.`
 
 Submission, HTTP 400 `ValidationError`, `path` is the field name:
-- `This field is required.` / `Enter a valid email address.` / `Enter a number.` / `Enter a valid date.` / `Must be true or false.` / `Choose one of the options.` / `Choose a whole number from <min> to <max>.` / `This form has no field with this name.` / `This field was answered more than once.`
+- `This field is required.` / `Enter a valid email address.` / `Enter a number.` / `Enter text.` / `Enter a valid date.` / `Must be true or false.` / `Choose one of the options.` / `Choose a whole number from <min> to <max>.` / `This form has no field with this name.` / `This field was answered more than once.`
 - `Cannot create this submission because this form does not exist.` (`path` is `form`)
+- Malformed `submissionData`: `This form has no field with this name.` (`path` is `submissionData`)
 
 Submission when disabled, HTTP 503: `Forms are not accepting submissions.`
 

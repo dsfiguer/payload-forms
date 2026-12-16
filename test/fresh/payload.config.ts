@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { payloadForms } from '@dsfiguer/payload-forms'
+import { formsPlugin } from '@dsfiguer/payload-forms'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { buildConfig } from 'payload'
 
@@ -17,7 +17,7 @@ export default buildConfig({
   db: sqliteAdapter({
     client: { url: process.env.DATABASE_URI || process.env.DATABASE_URL || 'file:./fresh.db' },
   }),
-  plugins: [payloadForms({ collections: { posts: true } })],
+  plugins: [formsPlugin()],
   secret: process.env.PAYLOAD_SECRET || 'fresh-install-secret',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
