@@ -1,11 +1,16 @@
 {
   "name": "@dsfiguer/payload-forms",
   "version": "0.0.0",
-  "description": "A Payload CMS plugin.",
+  "description": "A form builder for Payload CMS with surveys, quizzes and scored assessments.",
   "keywords": [
     "payload",
     "payload-plugin",
-    "payloadcms"
+    "payloadcms",
+    "forms",
+    "form-builder",
+    "survey",
+    "quiz",
+    "questionnaire"
   ],
   "license": "MIT",
   "repository": {
@@ -13,7 +18,8 @@
     "url": "git+https://github.com/dsfiguer/payload-forms.git"
   },
   "files": [
-    "dist"
+    "dist",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "type": "module",
   "main": "./src/index.ts",
@@ -30,6 +36,10 @@
     "./rsc": {
       "types": "./src/exports/rsc.ts",
       "default": "./src/exports/rsc.ts"
+    },
+    "./react": {
+      "types": "./src/exports/react.ts",
+      "default": "./src/exports/react.ts"
     }
   },
   "publishConfig": {
@@ -47,6 +57,10 @@
       "./rsc": {
         "types": "./dist/exports/rsc.d.ts",
         "default": "./dist/exports/rsc.js"
+      },
+      "./react": {
+        "types": "./dist/exports/react.d.ts",
+        "default": "./dist/exports/react.js"
       }
     }
   },
@@ -101,6 +115,7 @@
     "vitest": "4.0.18"
   },
   "peerDependencies": {
+    "@payloadcms/ui": ">=3.49.0 <4",
     "payload": ">=3.49.0 <4",
     "react": "^19.0.0"
   }
