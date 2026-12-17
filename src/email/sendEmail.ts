@@ -68,7 +68,7 @@ export const sendSubmissionEmails = async (
     const form = await loadForm({ id: data?.form, formSlug: options.formSlug, req })
     const emails: Email[] = form?.emails ?? []
     if (emails.length === 0) {
-      payload.logger.info({ msg: 'No emails to send.' })
+      payload.logger.debug({ msg: 'No emails to send.' })
       return
     }
 
