@@ -1,12 +1,21 @@
 'use client'
 import { useDocumentInfo, useField, useForm, useFormFields, useOperation } from '@payloadcms/ui'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 
+import type { GeneratedValueInput } from '../engine/generatedNames.js'
+import { resolveGeneratedValue } from '../engine/generatedNames.js'
 import type { AnswerKey, FormType } from '../types.js'
 import { allFormTypes } from '../types.js'
 import { readAnswerKeyList, sameAnswerKeys } from './answerKeyModel.js'
 import type { BlockSummary } from './formBlocks.js'
-import { answerKeysPath, readBlocks, sameBlocks } from './formBlocks.js'
+import {
+  answerKeysPath,
+  blockIndexOf,
+  parentPathOf,
+  readBlocks,
+  readText,
+  sameBlocks,
+} from './formBlocks.js'
 
 type PendingWrite = {
   base: unknown
@@ -115,4 +124,98 @@ export const useAnswerKeyStore = (): AnswerKeyStore => {
   )
 
   return { entries, update }
+}
+
+export type GeneratedValueState = {
+  errorMessage: string | undefined
+  path: string
+  showError: boolean
+  value: string
+}
+
+type GeneratedValueSource = {
+  fallback: string
+  potentiallyStalePath: string
+  readOnly: boolean | undefined
+  /** The names or values to avoid. See `GeneratedValueInput.taken`. */
+  takenValues: (blocks: BlockSummary[], path: string, isSaved: boolean) => string[]
+}
+
+const isFilled = (value: string): boolean => value.trim() !== ''
+
+/** The names a block's name has to avoid: see `GeneratedValueInput.taken`. */
+export const blockNamesToAvoid = (
+  blocks: BlockSummary[],
+  path: string,
+  isSaved: boolean,
+): string[] => {
+  const index = blockIndexOf(path) ?? 0
+  const earlier = blocks.slice(0, index)
+  const names = isSaved
+    ? earlier.filter((block) => block.isSaved)
+    : [...earlier, ...blocks.slice(index + 1).filter((block) => block.isSaved)]
+  return names.map((block) => block.name).filter(isFilled)
+}
+
+/** The values an option's value has to avoid, among the options of the same block. */
+export const optionValuesToAvoid = (
+  blocks: BlockSummary[],
+  path: string,
+  isSaved: boolean,
+): string[] => {
+  const optionIndex = Number(path.split('.')[3])
+  const block = blocks[blockIndexOf(path) ?? -1]
+  if (!block || !Number.isInteger(optionIndex)) {
+    return []
+  }
+  const earlier = block.options.slice(0, optionIndex)
+  const options = isSaved
+    ? earlier.filter((option) => option.isSaved)
+    : [...earlier, ...block.options.slice(optionIndex + 1).filter((option) => option.isSaved)]
+  return options.map((option) => option.value).filter(isFilled)
+}
+
+/**
+ * Keeps a generated name or option value in step with the label beside it, see
+ * `resolveGeneratedValue`. It writes only when the value is not what it should be, so it never
+ * loops, and never while the form loads or cannot be edited.
+ */
+export const useGeneratedValue = ({
+  fallback,
+  potentiallyStalePath,
+  readOnly,
+  takenValues,
+}: GeneratedValueSource): GeneratedValueState => {
+  const {
+    disabled,
+    errorMessage,
+    formInitializing,
+    initialValue,
+    path,
+    setValue,
+    showError,
+    value,
+  } = useField<string>({ potentiallyStalePath })
+  const label = useFormFields(([state]) => readText(state, `${parentPathOf(path)}.label`))
+  const blocks = useFormBlocks()
+
+  const current = typeof value === 'string' ? value : ''
+  const isSaved = typeof initialValue === 'string' && initialValue !== ''
+  const input: GeneratedValueInput = {
+    fallback,
+    isSaved,
+    label,
+    taken: takenValues(blocks, path, isSaved),
+    value: current,
+  }
+  const target = resolveGeneratedValue(input)
+  const canWrite = !formInitializing && !disabled && !readOnly
+
+  useEffect(() => {
+    if (canWrite && target !== current) {
+      setValue(target)
+    }
+  }, [canWrite, current, setValue, target])
+
+  return { errorMessage, path, showError, value: current }
 }

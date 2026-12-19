@@ -6,6 +6,8 @@ export const answerKeysPath = 'answerKeys'
 
 export type BlockOption = {
   id: string
+  /** The value was not empty when the form loaded. */
+  isSaved?: boolean
   label: string
   value: string
 }
@@ -14,6 +16,8 @@ export type BlockSummary = {
   blockType: string
   id: string
   index: number
+  /** The name was not empty when the form loaded. */
+  isSaved?: boolean
   label: string
   name: string
   options: BlockOption[]
@@ -24,6 +28,11 @@ const nonInputBlockTypes: ReadonlySet<string> = new Set(['message', 'step'])
 export const choiceBlockTypes: ReadonlySet<string> = new Set(['multiSelect', 'radio', 'select'])
 
 export const singleChoiceBlockTypes: ReadonlySet<string> = new Set(['radio', 'select'])
+
+const isSavedAt = (state: FormState, path: string): boolean => {
+  const initial = state[path]?.initialValue
+  return typeof initial === 'string' && initial !== ''
+}
 
 const textAt = (state: FormState, path: string): string => {
   const value = state[path]?.value
@@ -48,6 +57,7 @@ export const readBlocks = (state: FormState | undefined): BlockSummary[] => {
     const options = Array.isArray(optionRows)
       ? optionRows.map((optionRow, optionIndex): BlockOption => ({
           id: optionRow.id,
+          isSaved: isSavedAt(state, `${prefix}.options.${optionIndex}.value`),
           label: textAt(state, `${prefix}.options.${optionIndex}.label`),
           value: textAt(state, `${prefix}.options.${optionIndex}.value`),
         }))
@@ -56,6 +66,7 @@ export const readBlocks = (state: FormState | undefined): BlockSummary[] => {
       id: row.id,
       blockType: textAt(state, `${prefix}.blockType`) || (row.blockType ?? ''),
       index,
+      isSaved: isSavedAt(state, `${prefix}.name`),
       label: textAt(state, `${prefix}.label`),
       name: textAt(state, `${prefix}.name`),
       options,
@@ -101,6 +112,7 @@ export const sameBlocks = (
     return (
       other !== undefined &&
       block.id === other.id &&
+      block.isSaved === other.isSaved &&
       block.blockType === other.blockType &&
       block.label === other.label &&
       block.name === other.name &&
@@ -110,6 +122,7 @@ export const sameBlocks = (
         return (
           otherOption !== undefined &&
           option.id === otherOption.id &&
+          option.isSaved === otherOption.isSaved &&
           option.label === otherOption.label &&
           option.value === otherOption.value
         )

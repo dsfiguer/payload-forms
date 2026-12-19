@@ -173,8 +173,8 @@ export interface Form {
   fields?:
     | (
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             required?: boolean | null;
             defaultValue?: boolean | null;
@@ -196,8 +196,8 @@ export interface Form {
             blockType: 'checkbox';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             required?: boolean | null;
             /**
@@ -218,8 +218,8 @@ export interface Form {
             blockType: 'country';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             required?: boolean | null;
             defaultValue?: string | null;
@@ -241,8 +241,8 @@ export interface Form {
             blockType: 'date';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             required?: boolean | null;
             /**
@@ -296,8 +296,8 @@ export interface Form {
             blockType: 'message';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             placeholder?: string | null;
             options?:
@@ -326,8 +326,8 @@ export interface Form {
             blockType: 'multiSelect';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             defaultValue?: number | null;
             required?: boolean | null;
@@ -349,8 +349,8 @@ export interface Form {
             blockType: 'number';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             basePrice?: number | null;
             paymentProcessor?: 'stripe' | null;
@@ -384,8 +384,8 @@ export interface Form {
             blockType: 'payment';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             defaultValue?: string | null;
             options?:
@@ -414,8 +414,8 @@ export interface Form {
             blockType: 'radio';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             min?: number | null;
             max?: number | null;
             minLabel?: string | null;
@@ -440,8 +440,8 @@ export interface Form {
             blockType: 'scale';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             defaultValue?: string | null;
             placeholder?: string | null;
@@ -471,8 +471,8 @@ export interface Form {
             blockType: 'select';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             required?: boolean | null;
             /**
@@ -513,8 +513,8 @@ export interface Form {
             blockType: 'step';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             defaultValue?: string | null;
             required?: boolean | null;
@@ -536,8 +536,8 @@ export interface Form {
             blockType: 'text';
           }
         | {
-            name: string;
             label?: string | null;
+            name: string;
             width?: number | null;
             defaultValue?: string | null;
             required?: boolean | null;
@@ -855,8 +855,8 @@ export interface FormsSelect<T extends boolean = true> {
         checkbox?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               required?: T;
               defaultValue?: T;
@@ -875,8 +875,8 @@ export interface FormsSelect<T extends boolean = true> {
         country?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               required?: T;
               showIf?:
@@ -894,8 +894,8 @@ export interface FormsSelect<T extends boolean = true> {
         date?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               required?: T;
               defaultValue?: T;
@@ -914,8 +914,8 @@ export interface FormsSelect<T extends boolean = true> {
         email?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               required?: T;
               showIf?:
@@ -949,8 +949,8 @@ export interface FormsSelect<T extends boolean = true> {
         multiSelect?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               placeholder?: T;
               options?:
@@ -976,8 +976,8 @@ export interface FormsSelect<T extends boolean = true> {
         number?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               defaultValue?: T;
               required?: T;
@@ -996,8 +996,8 @@ export interface FormsSelect<T extends boolean = true> {
         payment?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               basePrice?: T;
               paymentProcessor?: T;
@@ -1028,8 +1028,8 @@ export interface FormsSelect<T extends boolean = true> {
         radio?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               defaultValue?: T;
               options?:
@@ -1055,8 +1055,8 @@ export interface FormsSelect<T extends boolean = true> {
         scale?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               min?: T;
               max?: T;
               minLabel?: T;
@@ -1078,8 +1078,8 @@ export interface FormsSelect<T extends boolean = true> {
         select?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               defaultValue?: T;
               placeholder?: T;
@@ -1106,8 +1106,8 @@ export interface FormsSelect<T extends boolean = true> {
         state?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               required?: T;
               showIf?:
@@ -1142,8 +1142,8 @@ export interface FormsSelect<T extends boolean = true> {
         text?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               defaultValue?: T;
               required?: T;
@@ -1162,8 +1162,8 @@ export interface FormsSelect<T extends boolean = true> {
         textarea?:
           | T
           | {
-              name?: T;
               label?: T;
+              name?: T;
               width?: T;
               defaultValue?: T;
               required?: T;

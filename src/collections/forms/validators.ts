@@ -9,6 +9,7 @@ export const messages = {
   duplicateName: 'Another field already uses this name.',
   duplicateOption: 'Another option already uses this value.',
   duplicateOutcome: 'Another outcome already starts at this score.',
+  enterLabel: 'Enter a label.',
   noCorrectAnswer: 'Mark a correct answer on at least one question.',
   scaleRange: 'Maximum must be greater than minimum, by at most 20.',
   scaleWholeNumbers: 'Use whole numbers for the minimum and maximum.',
@@ -68,6 +69,18 @@ export const validateFieldName: TextFieldSingleValidation = (value, options) => 
   }
   const uses = inputNames(options.data).filter((name) => name === value).length
   return uses > 1 ? messages.duplicateName : true
+}
+
+export const validateBlockLabel: TextFieldSingleValidation = (value, options) => {
+  const base = text(value, options)
+  if (base !== true) {
+    return base
+  }
+  const sibling: unknown = options.siblingData
+  const hasName =
+    isRecord(sibling) && typeof sibling.name === 'string' && sibling.name.trim() !== ''
+  const hasLabel = typeof value === 'string' && value.trim() !== ''
+  return hasLabel || hasName ? true : messages.enterLabel
 }
 
 export const validateOptionValue: TextFieldSingleValidation = (value, options) => {

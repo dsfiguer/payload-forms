@@ -8,7 +8,7 @@ import { asCollectionSlug } from '../slug.js'
 import { answerKeysField } from './answerKeys.js'
 import { withConditionFields } from './conditionFields.js'
 import { fields } from './fields.js'
-import { refuseProtectedSort } from './hooks.js'
+import { fillGeneratedNames, refuseProtectedSort } from './hooks.js'
 import { validateOutcomeScore } from './validators.js'
 
 const isCompleteBlock = (value: Partial<Block>): value is Block =>
@@ -156,7 +156,7 @@ const emailsField: Field = {
           type: 'text',
           admin: {
             placeholder: '"Reply To" <reply-to@email.com>',
-            width: '50%',
+            width: '100%',
           },
           label: 'Reply To',
         },
@@ -164,8 +164,8 @@ const emailsField: Field = {
           name: 'emailFrom',
           type: 'text',
           admin: {
+            hidden: true,
             placeholder: '"Email From" <email-from@email.com>',
-            width: '50%',
           },
           label: 'Email From',
         },
@@ -391,6 +391,7 @@ export const generateFormCollection = (options: ResolvedFormsPluginOptions): Col
     hooks: {
       ...hooks,
       beforeOperation: [refuseProtectedSort, ...(hooks.beforeOperation ?? [])],
+      beforeValidate: [fillGeneratedNames, ...(hooks.beforeValidate ?? [])],
     },
   }
 }

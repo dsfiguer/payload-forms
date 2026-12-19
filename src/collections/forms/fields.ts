@@ -12,6 +12,7 @@ import type {
 import { componentPaths } from '../../components/componentPaths.js'
 import type { PaymentFieldConfig } from '../../options.js'
 import {
+  validateBlockLabel,
   validateFieldName,
   validateOptionValue,
   validateScaleMaximum,
@@ -21,7 +22,8 @@ import {
 const name: TextField = {
   name: 'name',
   type: 'text',
-  label: 'Name (lowercase, no special characters)',
+  admin: { components: { Field: componentPaths.generatedName } },
+  label: 'Name',
   required: true,
   validate: validateFieldName,
 }
@@ -31,7 +33,10 @@ const label: TextField = {
   type: 'text',
   label: 'Label',
   localized: true,
+  validate: validateBlockLabel,
 }
+
+const labelAndName: Field[] = [label, name]
 
 const required: CheckboxField = {
   name: 'required',
@@ -42,36 +47,26 @@ const required: CheckboxField = {
 const width: NumberField = {
   name: 'width',
   type: 'number',
+  admin: { hidden: true },
   label: 'Field Width (percentage)',
 }
 
 const placeholder: TextField = {
   name: 'placeholder',
   type: 'text',
+  admin: { hidden: true },
   label: 'Placeholder',
 }
 
-const nameAndLabelRow: Field = {
-  type: 'row',
-  fields: [
-    { ...name, admin: { width: '50%' } },
-    { ...label, admin: { width: '50%' } },
-  ],
+const defaultText: TextField = {
+  name: 'defaultValue',
+  type: 'text',
+  admin: { hidden: true },
+  label: 'Default Value',
+  localized: true,
 }
 
-const widthAndDefaultTextRow: Field = {
-  type: 'row',
-  fields: [
-    { ...width, admin: { width: '50%' } },
-    {
-      name: 'defaultValue',
-      type: 'text',
-      admin: { width: '50%' },
-      label: 'Default Value',
-      localized: true,
-    },
-  ],
-}
+const disableBlockName = { disableBlockName: true } as const
 
 const optionAnswerKey: UIField = {
   name: 'answerKey',
@@ -90,25 +85,19 @@ const optionsField = (optionsLabel: string): ArrayField => ({
   type: 'array',
   fields: [
     {
-      type: 'row',
-      fields: [
-        {
-          name: 'label',
-          type: 'text',
-          admin: { width: '50%' },
-          label: 'Label',
-          localized: true,
-          required: true,
-        },
-        {
-          name: 'value',
-          type: 'text',
-          admin: { width: '50%' },
-          label: 'Value',
-          required: true,
-          validate: validateOptionValue,
-        },
-      ],
+      name: 'label',
+      type: 'text',
+      label: 'Label',
+      localized: true,
+      required: true,
+    },
+    {
+      name: 'value',
+      type: 'text',
+      admin: { components: { Field: componentPaths.generatedOptionValue } },
+      label: 'Value',
+      required: true,
+      validate: validateOptionValue,
     },
     optionAnswerKey,
   ],
@@ -118,9 +107,11 @@ const optionsField = (optionsLabel: string): ArrayField => ({
 
 const Radio: Block = {
   slug: 'radio',
+  admin: disableBlockName,
   fields: [
-    nameAndLabelRow,
-    widthAndDefaultTextRow,
+    ...labelAndName,
+    width,
+    defaultText,
     optionsField('Radio Attribute Options'),
     questionPoints,
     required,
@@ -130,10 +121,12 @@ const Radio: Block = {
 
 const Select: Block = {
   slug: 'select',
+  admin: disableBlockName,
   fields: [
-    nameAndLabelRow,
-    widthAndDefaultTextRow,
-    { type: 'row', fields: [{ ...placeholder }] },
+    ...labelAndName,
+    width,
+    defaultText,
+    placeholder,
     optionsField('Select Attribute Options'),
     questionPoints,
     required,
@@ -143,15 +136,11 @@ const Select: Block = {
 
 const MultiSelect: Block = {
   slug: 'multiSelect',
+  admin: disableBlockName,
   fields: [
-    nameAndLabelRow,
-    {
-      type: 'row',
-      fields: [
-        { ...width, admin: { width: '50%' } },
-        { ...placeholder, admin: { width: '50%' } },
-      ],
-    },
+    ...labelAndName,
+    width,
+    placeholder,
     optionsField('Multi Select Options'),
     questionPoints,
     required,
@@ -161,8 +150,9 @@ const MultiSelect: Block = {
 
 const Scale: Block = {
   slug: 'scale',
+  admin: disableBlockName,
   fields: [
-    nameAndLabelRow,
+    ...labelAndName,
     {
       type: 'row',
       fields: [
@@ -203,7 +193,7 @@ const Scale: Block = {
         },
       ],
     },
-    { type: 'row', fields: [{ ...width, admin: { width: '50%' } }] },
+    width,
     required,
   ],
   labels: { plural: 'Scale Fields', singular: 'Scale' },
@@ -211,6 +201,7 @@ const Scale: Block = {
 
 const Step: Block = {
   slug: 'step',
+  admin: disableBlockName,
   fields: [
     {
       name: 'title',
@@ -230,31 +221,29 @@ const Step: Block = {
 
 const Text: Block = {
   slug: 'text',
-  fields: [nameAndLabelRow, widthAndDefaultTextRow, required],
+  admin: disableBlockName,
+  fields: [...labelAndName, width, defaultText, required],
   labels: { plural: 'Text Fields', singular: 'Text' },
 }
 
 const TextArea: Block = {
   slug: 'textarea',
-  fields: [nameAndLabelRow, widthAndDefaultTextRow, required],
+  admin: disableBlockName,
+  fields: [...labelAndName, width, defaultText, required],
   labels: { plural: 'Text Area Fields', singular: 'Text Area' },
 }
 
 const NumberBlock: Block = {
   slug: 'number',
+  admin: disableBlockName,
   fields: [
-    nameAndLabelRow,
+    ...labelAndName,
+    width,
     {
-      type: 'row',
-      fields: [
-        { ...width, admin: { width: '50%' } },
-        {
-          name: 'defaultValue',
-          type: 'number',
-          admin: { width: '50%' },
-          label: 'Default Value',
-        },
-      ],
+      name: 'defaultValue',
+      type: 'number',
+      admin: { hidden: true },
+      label: 'Default Value',
     },
     required,
   ],
@@ -263,36 +252,36 @@ const NumberBlock: Block = {
 
 const Email: Block = {
   slug: 'email',
-  fields: [nameAndLabelRow, width, required],
+  admin: disableBlockName,
+  fields: [...labelAndName, width, required],
   labels: { plural: 'Email Fields', singular: 'Email' },
 }
 
 const State: Block = {
   slug: 'state',
-  fields: [nameAndLabelRow, width, required],
+  admin: disableBlockName,
+  fields: [...labelAndName, width, required],
   labels: { plural: 'State Fields', singular: 'State' },
 }
 
 const Country: Block = {
   slug: 'country',
-  fields: [nameAndLabelRow, width, required],
+  admin: disableBlockName,
+  fields: [...labelAndName, width, required],
   labels: { plural: 'Country Fields', singular: 'Country' },
 }
 
 const Checkbox: Block = {
   slug: 'checkbox',
+  admin: disableBlockName,
   fields: [
-    nameAndLabelRow,
-    {
-      type: 'row',
-      fields: [
-        { ...width, admin: { width: '50%' } },
-        { ...required, admin: { width: '50%' } },
-      ],
-    },
+    ...labelAndName,
+    width,
+    required,
     {
       name: 'defaultValue',
       type: 'checkbox',
+      admin: { hidden: true },
       label: 'Checked by default',
     },
   ],
@@ -301,18 +290,15 @@ const Checkbox: Block = {
 
 const DateBlock: Block = {
   slug: 'date',
+  admin: disableBlockName,
   fields: [
-    nameAndLabelRow,
-    {
-      type: 'row',
-      fields: [
-        { ...width, admin: { width: '50%' } },
-        { ...required, admin: { width: '50%' } },
-      ],
-    },
+    ...labelAndName,
+    width,
+    required,
     {
       name: 'defaultValue',
       type: 'date',
+      admin: { hidden: true },
       label: 'Default Value',
     },
   ],
@@ -321,6 +307,7 @@ const DateBlock: Block = {
 
 const Message: Block = {
   slug: 'message',
+  admin: disableBlockName,
   fields: [
     {
       name: 'message',
@@ -346,19 +333,14 @@ const Payment = (config?: PaymentFieldConfig | boolean): Block => {
 
   return {
     slug: 'payment',
+    admin: disableBlockName,
     fields: [
-      nameAndLabelRow,
+      ...labelAndName,
+      width,
       {
-        type: 'row',
-        fields: [
-          { ...width, admin: { width: '50%' } },
-          {
-            name: 'basePrice',
-            type: 'number',
-            admin: { width: '50%' },
-            label: 'Base Price',
-          },
-        ],
+        name: 'basePrice',
+        type: 'number',
+        label: 'Base Price',
       },
       ...(paymentProcessorField ? [paymentProcessorField] : []),
       {

@@ -1,3 +1,4 @@
+import { GeneratedName as GeneratedName_cdbf0d25912bfcc9fe24b5839894a436 } from '@dsfiguer/payload-forms/client'
 import { ConditionField as ConditionField_cdbf0d25912bfcc9fe24b5839894a436 } from '@dsfiguer/payload-forms/client'
 import { ConditionValue as ConditionValue_cdbf0d25912bfcc9fe24b5839894a436 } from '@dsfiguer/payload-forms/client'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -23,6 +24,7 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { GeneratedOptionValue as GeneratedOptionValue_cdbf0d25912bfcc9fe24b5839894a436 } from '@dsfiguer/payload-forms/client'
 import { OptionAnswerKey as OptionAnswerKey_cdbf0d25912bfcc9fe24b5839894a436 } from '@dsfiguer/payload-forms/client'
 import { QuestionPoints as QuestionPoints_cdbf0d25912bfcc9fe24b5839894a436 } from '@dsfiguer/payload-forms/client'
 import { PaymentFieldToUse as PaymentFieldToUse_cdbf0d25912bfcc9fe24b5839894a436 } from '@dsfiguer/payload-forms/client'
@@ -33,6 +35,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "@dsfiguer/payload-forms/client#GeneratedName": GeneratedName_cdbf0d25912bfcc9fe24b5839894a436,
   "@dsfiguer/payload-forms/client#ConditionField": ConditionField_cdbf0d25912bfcc9fe24b5839894a436,
   "@dsfiguer/payload-forms/client#ConditionValue": ConditionValue_cdbf0d25912bfcc9fe24b5839894a436,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -58,6 +61,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "@dsfiguer/payload-forms/client#GeneratedOptionValue": GeneratedOptionValue_cdbf0d25912bfcc9fe24b5839894a436,
   "@dsfiguer/payload-forms/client#OptionAnswerKey": OptionAnswerKey_cdbf0d25912bfcc9fe24b5839894a436,
   "@dsfiguer/payload-forms/client#QuestionPoints": QuestionPoints_cdbf0d25912bfcc9fe24b5839894a436,
   "@dsfiguer/payload-forms/client#PaymentFieldToUse": PaymentFieldToUse_cdbf0d25912bfcc9fe24b5839894a436,

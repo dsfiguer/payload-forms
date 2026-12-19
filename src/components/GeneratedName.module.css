@@ -1,0 +1,15 @@
+.name {
+  margin-bottom: calc(var(--base) * 0.75);
+}
+
+.hint {
+  margin: 0;
+  color: var(--theme-elevation-600);
+  font-size: 0.85em;
+}
+
+.error {
+  margin: calc(var(--base) * 0.25) 0 0;
+  color: var(--theme-error-500);
+  font-size: 0.85em;
+}

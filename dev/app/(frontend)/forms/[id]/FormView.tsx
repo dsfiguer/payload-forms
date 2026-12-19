@@ -2,10 +2,11 @@
 
 import type { FormBlock, FormSubmission } from '@dsfiguer/payload-forms'
 import { useFormSession } from '@dsfiguer/payload-forms/react'
-import type { FormSession, FormSessionForm } from '@dsfiguer/payload-forms/react'
-import { useEffect, useId, useRef, useState } from 'react'
+import type { FieldProps, FieldRenderers, FormSessionForm } from '@dsfiguer/payload-forms/react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 
+import type { Form as DevForm } from '../../../../payload-types.js'
 import { PlainLink } from '../../PlainLink.js'
 
 type FormViewProps = {
@@ -41,264 +42,137 @@ const paragraphsOf = (richText: unknown): string[] => {
 
 const labelOf = (block: FormBlock): string => block.label || block.name || ''
 
-const scaleNumbers = (block: FormBlock): number[] => {
-  const min = block.min ?? 1
-  const max = block.max ?? 5
-  const numbers: number[] = []
-  for (let value = min; value <= max && numbers.length < 21; value += 1) {
-    numbers.push(value)
-  }
-  return numbers
-}
+const RequiredMark = ({ field }: { field: FieldProps }) =>
+  field.required ? <span> (required)</span> : null
 
-const FieldFrame = (props: {
-  block: FormBlock
-  children: ReactNode
-  error: string | undefined
-  errorId: string
-  hintId: string
-  asFieldset?: boolean
-  inputId: string
-}) => {
-  const { asFieldset, block, children, error, errorId, hintId, inputId } = props
-  const required = block.required ? <span> (required)</span> : null
-  const hint = block.description ? (
-    <p className="hint" id={hintId}>
-      {block.description}
-    </p>
-  ) : null
-  const message = error ? (
-    <p className="error" id={errorId}>
-      {error}
+const Description = ({ field }: { field: FieldProps }) =>
+  field.description ? (
+    <p className="hint" {...field.descriptionProps}>
+      {field.description}
     </p>
   ) : null
 
-  if (asFieldset) {
-    return (
-      <fieldset
-        aria-describedby={
-          [block.description ? hintId : '', error ? errorId : ''].join(' ').trim() || undefined
-        }
-        className="field"
-      >
-        <legend>
-          {labelOf(block)}
-          {required}
-        </legend>
-        {hint}
-        {children}
-        {message}
-      </fieldset>
-    )
-  }
-  return (
+const ErrorMessage = ({ field }: { field: FieldProps }) =>
+  field.error ? (
+    <p className="error" {...field.errorProps}>
+      {field.error}
+    </p>
+  ) : null
+
+const FieldFrame = ({ children, field }: { children: ReactNode; field: FieldProps }) => (
+  <div className="field">
+    <label {...field.labelProps}>
+      {field.label}
+      <RequiredMark field={field} />
+    </label>
+    <Description field={field} />
+    {children}
+    <ErrorMessage field={field} />
+  </div>
+)
+
+const GroupFrame = ({ children, field }: { children: ReactNode; field: FieldProps }) => (
+  <fieldset className="field" {...field.groupProps}>
+    <legend id={field.labelProps.id}>
+      {field.label}
+      <RequiredMark field={field} />
+    </legend>
+    <Description field={field} />
+    {children}
+    <ErrorMessage field={field} />
+  </fieldset>
+)
+
+const renderOptions = (field: FieldProps): ReactNode =>
+  field.options.map((option) => (
+    <label className="choice" key={option.value}>
+      <input {...option.inputProps} />
+      {option.label}
+    </label>
+  ))
+
+const renderTextInput = (field: FieldProps): ReactNode => (
+  <FieldFrame field={field}>
+    <input {...field.inputProps} />
+  </FieldFrame>
+)
+
+const renderGroup = (field: FieldProps): ReactNode => (
+  <GroupFrame field={field}>{renderOptions(field)}</GroupFrame>
+)
+
+const renderSelect = (field: FieldProps): ReactNode => (
+  <FieldFrame field={field}>
+    <select {...field.inputProps}>
+      <option value="">Choose one</option>
+      {field.options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  </FieldFrame>
+)
+
+const renderers = {
+  checkbox: (field) => (
     <div className="field">
-      <label htmlFor={inputId}>
-        {labelOf(block)}
-        {required}
+      <label className="choice" htmlFor={field.inputProps.id}>
+        <input {...field.inputProps} />
+        <span>
+          {field.label}
+          {field.required ? ' (required)' : ''}
+        </span>
       </label>
-      {hint}
-      {children}
-      {message}
+      <Description field={field} />
+      <ErrorMessage field={field} />
     </div>
-  )
-}
+  ),
+  country: renderTextInput,
+  date: renderTextInput,
+  email: renderTextInput,
+  message: (field, block) => (
+    <div className="field">
+      {field.label ? <strong>{field.label}</strong> : null}
+      {paragraphsOf(block.message).map((paragraph) => (
+        <p key={paragraph}>{paragraph}</p>
+      ))}
+    </div>
+  ),
+  multiSelect: renderGroup,
+  number: renderTextInput,
+  payment: renderTextInput,
+  radio: renderGroup,
+  scale: (field, block) => (
+    <GroupFrame field={field}>
+      <div className="scale">{renderOptions(field)}</div>
+      {block.minLabel || block.maxLabel ? (
+        <p className="hint">
+          {block.minLabel} to {block.maxLabel}
+        </p>
+      ) : null}
+    </GroupFrame>
+  ),
+  select: renderSelect,
+  state: renderTextInput,
+  text: renderTextInput,
+  textarea: (field) => (
+    <FieldFrame field={field}>
+      <textarea {...field.inputProps} rows={4} />
+    </FieldFrame>
+  ),
+} satisfies FieldRenderers<NonNullable<DevForm['fields']>[number], ReactNode>
 
-const Field = ({
-  block,
-  prefix,
-  session,
-}: {
-  block: FormBlock
-  prefix: string
-  session: FormSession
-}) => {
-  const { errors, setValue, values } = session
+type RenderField = (field: FieldProps, block: FormBlock) => ReactNode
 
-  if (block.blockType === 'message') {
-    return (
-      <div className="field">
-        {block.label ? <strong>{block.label}</strong> : null}
-        {paragraphsOf(block.message).map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
-      </div>
-    )
-  }
+// Each renderer takes its own block type; looking one up by `blockType` is what pairs them.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+const renderersByType = renderers as unknown as Readonly<Record<string, RenderField>>
 
-  const name = block.name ?? ''
-  if (name === '') {
-    return null
-  }
-  const inputId = `${prefix}-${block.id ?? name}`
-  const errorId = `${inputId}-error`
-  const hintId = `${inputId}-hint`
-  const error = errors[name]
-  const value = values[name]
-  const frame = { block, error, errorId, hintId, inputId }
-  const describedBy =
-    [block.description ? hintId : '', error ? errorId : ''].join(' ').trim() || undefined
-  const common = {
-    'aria-describedby': describedBy,
-    'aria-invalid': error ? true : undefined,
-    'aria-required': block.required ? true : undefined,
-    id: inputId,
-    name,
-  }
-  const groupInput = {
-    'aria-describedby': describedBy,
-    'aria-invalid': error ? true : undefined,
-  }
-  const options = block.options ?? []
-
-  switch (block.blockType) {
-    case 'checkbox': {
-      return (
-        <div className="field">
-          <label className="choice" htmlFor={inputId}>
-            <input
-              {...common}
-              checked={value === true}
-              onChange={(event) => setValue(name, event.target.checked)}
-              type="checkbox"
-            />
-            <span>
-              {labelOf(block)}
-              {block.required ? ' (required)' : ''}
-            </span>
-          </label>
-          {block.description ? (
-            <p className="hint" id={hintId}>
-              {block.description}
-            </p>
-          ) : null}
-          {error ? (
-            <p className="error" id={errorId}>
-              {error}
-            </p>
-          ) : null}
-        </div>
-      )
-    }
-    case 'multiSelect': {
-      const chosen = Array.isArray(value) ? value : []
-      return (
-        <FieldFrame {...frame} asFieldset>
-          {options.map((option) => (
-            <label className="choice" key={option.value}>
-              <input
-                {...groupInput}
-                checked={chosen.includes(option.value)}
-                name={name}
-                onChange={(event) =>
-                  setValue(
-                    name,
-                    event.target.checked
-                      ? [...chosen, option.value]
-                      : chosen.filter((entry) => entry !== option.value),
-                  )
-                }
-                type="checkbox"
-                value={option.value}
-              />
-              {option.label || option.value}
-            </label>
-          ))}
-        </FieldFrame>
-      )
-    }
-    case 'radio': {
-      return (
-        <FieldFrame {...frame} asFieldset>
-          {options.map((option) => (
-            <label className="choice" key={option.value}>
-              <input
-                {...groupInput}
-                checked={value === option.value}
-                name={`${prefix}-${name}`}
-                onChange={() => setValue(name, option.value)}
-                type="radio"
-                value={option.value}
-              />
-              {option.label || option.value}
-            </label>
-          ))}
-        </FieldFrame>
-      )
-    }
-    case 'scale': {
-      return (
-        <FieldFrame {...frame} asFieldset>
-          <div className="scale">
-            {scaleNumbers(block).map((number) => (
-              <label className="choice" key={number}>
-                <input
-                  {...groupInput}
-                  checked={value === String(number)}
-                  name={`${prefix}-${name}`}
-                  onChange={() => setValue(name, String(number))}
-                  type="radio"
-                  value={String(number)}
-                />
-                {number}
-              </label>
-            ))}
-          </div>
-          {block.minLabel || block.maxLabel ? (
-            <p className="hint">
-              {block.minLabel} to {block.maxLabel}
-            </p>
-          ) : null}
-        </FieldFrame>
-      )
-    }
-    case 'select': {
-      return (
-        <FieldFrame {...frame}>
-          <select
-            {...common}
-            onChange={(event) => setValue(name, event.target.value)}
-            value={typeof value === 'string' ? value : ''}
-          >
-            <option value="">Choose one</option>
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label || option.value}
-              </option>
-            ))}
-          </select>
-        </FieldFrame>
-      )
-    }
-    case 'textarea': {
-      return (
-        <FieldFrame {...frame}>
-          <textarea
-            {...common}
-            onChange={(event) => setValue(name, event.target.value)}
-            rows={4}
-            value={typeof value === 'string' ? value : ''}
-          />
-        </FieldFrame>
-      )
-    }
-    default: {
-      const type =
-        block.blockType === 'email' || block.blockType === 'date' || block.blockType === 'number'
-          ? block.blockType
-          : 'text'
-      return (
-        <FieldFrame {...frame}>
-          <input
-            {...common}
-            onChange={(event) => setValue(name, event.target.value)}
-            type={type}
-            value={typeof value === 'string' ? value : ''}
-          />
-        </FieldFrame>
-      )
-    }
-  }
+const renderField = (field: FieldProps): ReactNode => {
+  const { blockType } = field.block
+  const render = Object.hasOwn(renderersByType, blockType) ? renderersByType[blockType] : undefined
+  return render ? render(field, field.block) : null
 }
 
 const Outcome = ({ blocks, submission }: { blocks: FormBlock[]; submission: FormSubmission }) => {
@@ -352,9 +226,18 @@ const Outcome = ({ blocks, submission }: { blocks: FormBlock[]; submission: Form
 export const FormView = (props: FormViewProps) => {
   const { confirmationMessage, confirmationType, form, redirectUrl, submitButtonLabel, title } =
     props
-  const prefix = useId()
   const session = useFormSession({ form })
-  const { formError, isFirstStep, isLastStep, status, step, stepIndex, steps, submission } = session
+  const {
+    formError,
+    getFieldProps,
+    isFirstStep,
+    isLastStep,
+    status,
+    step,
+    stepIndex,
+    steps,
+    submission,
+  } = session
   const headingRef = useRef<HTMLHeadingElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const summaryRef = useRef<HTMLDivElement>(null)
@@ -365,9 +248,16 @@ export const FormView = (props: FormViewProps) => {
     if (focusRequest === 0) {
       return
     }
-    const firstInvalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    const firstInvalid = formRef.current?.querySelector<HTMLElement>(
+      'input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"], [aria-invalid="true"] input',
+    )
     ;(firstInvalid ?? summaryRef.current)?.focus()
   }, [focusRequest])
+
+  const renderBlock = (block: FormBlock): ReactNode => {
+    const field = getFieldProps(block)
+    return field ? renderField(field) : null
+  }
 
   if (status === 'submitted' && submission) {
     return (
@@ -420,12 +310,7 @@ export const FormView = (props: FormViewProps) => {
           </>
         ) : null}
         {session.visibleFields.map((block, index) => (
-          <Field
-            block={block}
-            key={block.id ?? `${block.name}-${index}`}
-            prefix={prefix}
-            session={session}
-          />
+          <Fragment key={block.id ?? `${block.name}-${index}`}>{renderBlock(block)}</Fragment>
         ))}
         <div ref={summaryRef} role="alert" tabIndex={-1}>
           {formError ? <p className="error">{formError}</p> : null}

@@ -1,10 +1,12 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
 
 import { isInputBlock, parseBoolean, parseChoiceList } from '../engine/answerValues.js'
 import type { FormStep } from '../engine/conditions.js'
 import { resolveVisibility } from '../engine/conditions.js'
 import { validateAnswers } from '../engine/validateAnswers.js'
 import type { AnswerValue, Form, FormBlock, FormSubmission, SubmissionValue } from '../types.js'
+import { buildFieldProps } from './fieldProps.js'
+import type { FieldProps } from './fieldProps.js'
 
 export type FormSessionForm = Pick<Form, 'fields' | 'id'>
 
@@ -34,6 +36,12 @@ export type FormSession = {
   formError: null | string
   /** Moves to the previous step. Returns whether it moved. */
   back: () => boolean
+  /**
+   * What it takes to render one visible block with your own markup. Null for a block with no name
+   * that is not a `message`. Ids are unique per hook instance. Changes when an answer or an error
+   * does, so call it while rendering.
+   */
+  getFieldProps: (block: FormBlock) => FieldProps | null
   isFirstStep: boolean
   isLastStep: boolean
   /** Moves to the next step when the current one is valid. Returns whether it moved. */
@@ -394,6 +402,22 @@ export const useFormSession = (args: UseFormSessionArgs): FormSession => {
     }
   }, [apiRoute, blocks, form.id, goToStep, knownNames, submissionsSlug])
 
+  const idPrefix = useId()
+  const getFieldProps = useCallback(
+    (block: FormBlock): FieldProps | null => {
+      const name = block.name ?? ''
+      return buildFieldProps({
+        block,
+        error: name === '' ? undefined : errors.get(name),
+        idPrefix,
+        position: blocks.indexOf(block),
+        setValue,
+        value: name === '' ? undefined : values.get(name),
+      })
+    },
+    [blocks, errors, idPrefix, setValue, values],
+  )
+
   const valuesRecord = useMemo(() => toRecord(values), [values])
   const errorsRecord = useMemo(() => toRecord(errors), [errors])
 
@@ -401,6 +425,7 @@ export const useFormSession = (args: UseFormSessionArgs): FormSession => {
     back,
     errors: errorsRecord,
     formError,
+    getFieldProps,
     isFirstStep: stepIndex === 0,
     isLastStep: stepIndex >= steps.length - 1,
     next,

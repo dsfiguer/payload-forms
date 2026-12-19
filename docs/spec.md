@@ -48,6 +48,11 @@ Exports: root `formsPlugin`, `fields`, `getPaymentTotal` and types; `/client` ad
 - Official: `checkbox`, `country`, `date`, `email`, `message`, `number`, `payment`, `radio`, `select`, `state`, `text`, `textarea`.
 - New: `multiSelect` (several options), `scale` (`min`, `max`, `minLabel`, `maxLabel`; integers, default 1 to 5, at most 20 steps apart), `step` (`title`, `description`; starts a new step).
 - All are available for every form type. Fields before the first `step` form the first step.
+- Editors see only content settings. These stay in the schema, so stored data and the official plugin's data keep working, but are hidden in the admin (`admin.hidden`): `width`, `defaultValue` (every block, `checkbox` too), `placeholder`, and `emailFrom` on emails. Block names (the "Untitled" header input) are turned off. A developer sets hidden values through the API or a `fields` override.
+- `label` is required when the block has no `name` (`Enter a label.`).
+- `name` and option `value` are generated, never typed. Rule shared by the admin and the server: Unicode NFKD, drop combining marks, lowercase, every run of characters outside `a-z0-9` becomes `_`, trim `_`, at most 50 characters; empty becomes `field` (or `option`). A name already used by an earlier field gets `_2`, `_3`, ...; an option value already used in the same field likewise.
+  - Admin: while a block or option has no saved value, its name or value follows its label as the editor types. Once saved, it never changes when the label changes. A later block or option that repeats an earlier name or value (for example after duplicating) gets a new one at once. The name shows read-only under the label with the email token, e.g. `Name: capital_of_france. Use {{capital_of_france}} in emails.` Option values are not shown.
+  - Server: a `beforeValidate` hook on `forms` fills any empty `name` or option `value` from the label by the same rule, so API and Local API creates work without them. It never changes a value that is set.
 - Every block, custom ones too, gets `showIf` (array of `{ field, operator, value }`) and `showIfMatch` (`all` default, or `any`). Operators: `equals`, `notEquals`, `contains`, `greaterThan`, `lessThan`, `isAnswered`, `isNotAnswered`. A condition can only use an earlier field. A hidden field and an unchecked checkbox count as not answered. A hidden step hides its fields. `equals` on a `multiSelect` means exactly that one option; `contains` means it is among the chosen ones. `greaterThan` and `lessThan` compare numbers only.
 
 ### Saving a form
@@ -75,6 +80,17 @@ Official tokens (`{{field}}`, `{{*}}`, `{{*:table}}`, `{{formSubmissionID}}`) pl
 
 ### Frontend hook
 `useFormSession({ form, apiRoute = '/api', submissionsSlug = 'form-submissions', initialValues })` returns `steps`, `step`, `stepIndex`, `isFirstStep`, `isLastStep`, `visibleFields`, `values`, `errors`, `setValue`, `next`, `back`, `submit`, `status` (`idle`, `submitting`, `submitted`, `failed`) and `submission`. It uses the same condition and validation code as the server, maps server errors to fields and moves to the first step with an error. No markup, no styles. Needs no Payload import in the browser.
+
+`getFieldProps(block)` on the session returns what a developer needs to render one visible block with their own markup:
+- `kind`: `text` (`text`, `email`, `number`, `date`, `country`, `state`), `textarea`, `choice` (`radio`, `select`, `scale`), `choices` (`multiSelect`), `checkbox`, `message`, `custom` (any other block with a `name`). So a frontend designs at most these 7 shapes; `blockType` is still on `block` for those who want more.
+- `block`, `name`, `label` (label, else name), `required`, `value`, `error`, `description`.
+- `labelProps` (`id`, `htmlFor`), `errorProps` (`id`), `descriptionProps` (`id`), only meaningful when the part is shown.
+- `inputProps`: native attributes and handlers for one control: `id`, `name`, `type` (`email`, `number`, `date`, `text`, `checkbox`), `required`, `aria-invalid`, `aria-describedby` (description and error ids when present), `value` or `checked`, and `onChange` that reads the DOM event and calls `setValue`. For `choice` it fits a `<select>`; for `choices` and `choice` used as a group, put `groupProps` (`role="group"` or `radiogroup`, `aria-labelledby`, `aria-describedby`, `aria-invalid`) on the wrapper.
+- `options` for `choice` and `choices`: `{ label, value, selected, inputProps }`, where `inputProps` fits a radio (`choice`) or checkbox (`choices`). For `scale` they are the whole numbers from `min` to `max`; `minLabel` and `maxLabel` are read from the `scale` block.
+- Every kind returns the same `FieldProps` shape; for `message` only `kind`, `block` and `label` mean anything, and rendering rich text is the developer's. A non-`message` block without a `name` returns `null`.
+- Ids are unique per hook instance. The plugin ships no components and no styles.
+
+Type `FieldRenderers<TBlock, TResult>` from `/react`: an object with one renderer per `blockType` in `TBlock`, `step` excluded. Used as `satisfies FieldRenderers<NonNullable<Form['fields']>[number], ReactNode>` with the project's generated `Form`, enabling a block in `fields` without a renderer fails the build.
 
 ### `disabled: true`
 Collections, fields, admin components and the Results tab stay registered. New submissions are refused; no scoring, payment or email.
@@ -110,7 +126,7 @@ Submission, HTTP 400 `ValidationError`, `path` is the field name:
 Submission when disabled, HTTP 503: `Forms are not accepting submissions.`
 
 Form editing:
-- `Another field already uses this name.` / `Another option already uses this value.` / `Pick a field that comes before this one.` / `Mark a correct answer on at least one question.` / `Mark only one correct answer.` / `Another outcome already starts at this score.` / `Maximum must be greater than minimum, by at most 20.` / `Use whole numbers for the minimum and maximum.`
+- `Enter a label.` / `Another field already uses this name.` / `Another option already uses this value.` / `Pick a field that comes before this one.` / `Mark a correct answer on at least one question.` / `Mark only one correct answer.` / `Another outcome already starts at this score.` / `Maximum must be greater than minimum, by at most 20.` / `Use whole numbers for the minimum and maximum.`
 
 Sort by a protected field, HTTP 403: `You cannot sort by this field.`
 
@@ -122,6 +138,7 @@ Two collections: `HAS_DATABASE` true. Switching from the official plugin adds co
 
 ## 7. Admin UI
 `HAS_ADMIN_UI` true. Mock-up: https://claude.ai/artifact/3ij2rU2kWC9Wm4brAVnWMR
+- Each field block shows: label, options (labels only), correct answer and points where scored, `Required`, and `Show only if`. Scale adds minimum, maximum and their labels.
 - Correct answer and points are edited beside each option and stored in `answerKeys`.
 - Condition editor: lists only earlier fields; the value is a dropdown when that field has options.
 - Results tab on each form: submissions, average score, passed or outcome counts; per question the count for each option, minimum, average and maximum for `number` and `scale`, and the latest 5 answers for text. Reads with the user's own access, over the latest 10,000 submissions, and says so when there are more.

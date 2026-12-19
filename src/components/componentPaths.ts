@@ -3,6 +3,8 @@ export type ComponentName =
   | 'conditionField'
   | 'conditionValue'
   | 'formResultsView'
+  | 'generatedName'
+  | 'generatedOptionValue'
   | 'optionAnswerKey'
   | 'paymentFieldToUse'
   | 'paymentValueForOperator'
@@ -13,6 +15,8 @@ export const componentPaths: Readonly<Record<ComponentName, string>> = {
   conditionField: '@dsfiguer/payload-forms/client#ConditionField',
   conditionValue: '@dsfiguer/payload-forms/client#ConditionValue',
   formResultsView: '@dsfiguer/payload-forms/rsc#FormResultsView',
+  generatedName: '@dsfiguer/payload-forms/client#GeneratedName',
+  generatedOptionValue: '@dsfiguer/payload-forms/client#GeneratedOptionValue',
   optionAnswerKey: '@dsfiguer/payload-forms/client#OptionAnswerKey',
   paymentFieldToUse: '@dsfiguer/payload-forms/client#PaymentFieldToUse',
   paymentValueForOperator: '@dsfiguer/payload-forms/client#PaymentValueForOperator',

@@ -1,6 +1,8 @@
 export { AnswerKeysSync } from '../components/AnswerKeysSync.js'
 export { ConditionField } from '../components/ConditionField.js'
 export { ConditionValue } from '../components/ConditionValue.js'
+export { GeneratedName } from '../components/GeneratedName.js'
+export { GeneratedOptionValue } from '../components/GeneratedOptionValue.js'
 export { OptionAnswerKey } from '../components/OptionAnswerKey.js'
 export { PaymentFieldToUse } from '../components/PaymentFieldToUse.js'
 export { PaymentValueForOperator } from '../components/PaymentValueForOperator.js'
