@@ -1,6 +1,6 @@
 {
   "name": "@dsfiguer/payload-forms",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A form builder for Payload CMS with surveys, quizzes and scored assessments.",
   "keywords": [
     "payload",
