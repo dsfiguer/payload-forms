@@ -15,7 +15,7 @@ export default defineConfig({
     environment: 'node',
     globalSetup: ['dev/vitest.globalSetup.ts'],
     hookTimeout: 30_000,
-    include: ['dev/**/*int.spec.ts'],
+    include: ['dev/**/*int.spec.{ts,tsx}'],
     maxWorkers: 4,
     testTimeout: 30_000,
   },
